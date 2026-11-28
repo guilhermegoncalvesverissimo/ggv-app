@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import {
   ChevronLeft,
+  Clapperboard,
   FolderKanban,
   Languages,
   MessageCircle,
@@ -29,6 +30,7 @@ const LAZER_TABS: Tab[] = [
   { href: "/restaurantes", label: "Restaurantes", icon: UtensilsCrossed },
   { href: "/viagens", label: "Viagens", icon: Plane },
   { href: "/dobragem", label: "Vídeos em português", icon: Languages },
+  { href: "/series", label: "Séries e filmes", icon: Clapperboard },
 ];
 
 const MAIN_TABS: Tab[] = [
