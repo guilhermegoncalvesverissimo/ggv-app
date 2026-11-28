@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   Clapperboard,
@@ -73,12 +73,102 @@ export function BottomNav() {
     }
   }, [pathname, lazer]);
 
+  const open = (key: string, fallback: string) => router.push(read(key, fallback));
   const goTo = (key: string, fallback: string) => (e: React.MouseEvent) => {
     e.preventDefault();
-    router.push(read(key, fallback));
+    open(key, fallback);
   };
 
   const tabs = lazer ? LAZER_TABS : MAIN_TABS;
+  const activeIndex = tabs.findIndex(
+    ({ href }) => under(pathname, href) || (pathname === "/" && href === "/noticias")
+  );
+
+  /* ---- Drag the white "cursor" across the tabs -------------------------
+   * Press anywhere on the tabs and slide: the white circle follows the
+   * finger, the icon under it lights up, and letting go opens that tab. A
+   * plain tap still goes through the links' own click. */
+  const pill = useRef<HTMLDivElement>(null);
+  const tabEls = useRef<(HTMLAnchorElement | null)[]>([]);
+  const drag = useRef<{ startX: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  // While dragging: circle centre (px from the pill's left) and the tab under it.
+  // `live` is false once released: the circle then glides to the chosen tab
+  // and stays there until the new page becomes the active one.
+  const [dragAt, setDragAt] = useState<{ x: number; i: number; live: boolean } | null>(null);
+  const [rest, setRest] = useState<number | null>(null); // circle centre at the active tab
+
+  const centres = () => {
+    const box = pill.current?.getBoundingClientRect();
+    return tabEls.current.map((el) => {
+      const r = el?.getBoundingClientRect();
+      return box && r ? r.left - box.left + r.width / 2 : 0;
+    });
+  };
+  const nearest = (x: number) => {
+    const cs = centres();
+    let best = 0;
+    cs.forEach((c, i) => {
+      if (Math.abs(c - x) < Math.abs(cs[best] - x)) best = i;
+    });
+    return best;
+  };
+
+  // Where the circle rests: measured after layout (and on resize / mode swap).
+  useEffect(() => {
+    const measure = () => {
+      setRest(activeIndex >= 0 ? centres()[activeIndex] ?? null : null);
+      // A released drag hands the circle back once the new tab is active —
+      // in the same update as the new resting spot, so it never jumps back.
+      setDragAt((d) => (d && !d.live ? null : d));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [activeIndex, lazer]);
+
+
+  const toLocal = (clientX: number) => clientX - (pill.current?.getBoundingClientRect().left ?? 0);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !(e.target as HTMLElement).closest("[data-tab]")) return;
+    drag.current = { startX: e.clientX, moved: false };
+    suppressClick.current = false;
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.abs(e.clientX - d.startX) < 8) return;
+    if (!d.moved) {
+      d.moved = true;
+      pill.current?.setPointerCapture(e.pointerId);
+    }
+    const cs = centres();
+    const x = Math.min(Math.max(toLocal(e.clientX), cs[0]), cs[cs.length - 1]);
+    setDragAt({ x, i: nearest(x), live: true });
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    suppressClick.current = true; // the release would otherwise click a link
+    const i = nearest(toLocal(e.clientX));
+    const { href, icon } = tabs[i];
+    // Leave the circle on the chosen tab until the route catches up.
+    setDragAt({ x: centres()[i], i, live: false });
+    setTimeout(() => setDragAt((d) => (d && !d.live ? null : d)), 1500); // safety net
+    if (i === activeIndex) return;
+    if (!lazer && icon === HeartsIcon) open(LAST_LAZER, href);
+    else router.push(href);
+  };
+  const onPointerCancel = () => {
+    drag.current = null;
+    setDragAt(null);
+  };
+
+  const dragging = !!dragAt?.live;
+  const lit = dragAt?.i ?? activeIndex;
+  const circleX = dragAt?.x ?? rest;
 
   // Light mode gets a short, faint shadow: the dark-theme one reaches ~45px
   // below the pill, into iOS's home-indicator area, where it shows as a grey
@@ -92,8 +182,32 @@ export function BottomNav() {
       <div
         // Remount on mode change so the swap plays the enter animation.
         key={lazer ? "lazer" : "main"}
-        className="bottom-nav-pill nav-swap pointer-events-auto flex items-center gap-1 rounded-full bg-elevated/95 p-1.5 shadow-[0_6px_16px_-8px_rgba(15,12,41,0.35)] dark:shadow-[0_18px_40px_-12px_rgba(15,12,41,0.55)] ring-1 ring-white/10 backdrop-blur transition-[transform,opacity] duration-200"
+        ref={pill}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onClickCapture={(e) => {
+          if (suppressClick.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            suppressClick.current = false;
+          }
+        }}
+        className="bottom-nav-pill nav-swap pointer-events-auto relative flex touch-none select-none items-center gap-1 rounded-full bg-elevated/95 p-1.5 shadow-[0_6px_16px_-8px_rgba(15,12,41,0.35)] dark:shadow-[0_18px_40px_-12px_rgba(15,12,41,0.55)] ring-1 ring-white/10 backdrop-blur transition-[transform,opacity] duration-200"
       >
+        {circleX !== null && (
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute left-0 top-1/2 h-11 w-11 rounded-full bg-white",
+              dragging
+                ? "scale-110 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.5)]"
+                : "transition-[transform,scale] duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)]"
+            )}
+            style={{ transform: `translate(${circleX - 22}px, -50%)` }}
+          />
+        )}
         {lazer && (
           <>
             <Link
@@ -107,25 +221,27 @@ export function BottomNav() {
             <span aria-hidden className="mx-0.5 h-6 w-px bg-white/15" />
           </>
         )}
-        {tabs.map(({ href, label, icon: Icon }) => {
+        {tabs.map(({ href, label, icon: Icon }, i) => {
           const isLazerEntry = !lazer && Icon === HeartsIcon;
-          const active =
-            under(pathname, href) || (pathname === "/" && href === "/noticias");
+          const active = i === activeIndex;
           return (
             <Link
               key={label}
+              ref={(el) => {
+                tabEls.current[i] = el;
+              }}
+              data-tab
+              draggable={false}
               href={href}
               onClick={isLazerEntry ? goTo(LAST_LAZER, href) : undefined}
               aria-label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex h-11 w-11 items-center justify-center rounded-full transition",
-                // The active pill is always white in both themes, so its icon
-                // must always be dark — `text-ink` would invert to white in
-                // dark mode and vanish.
-                active
-                  ? "bg-white text-[#0e0e10]"
-                  : "text-white/65 hover:text-white"
+                "relative z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150",
+                // The circle under the lit tab is always white in both themes,
+                // so its icon must always be dark — `text-ink` would invert to
+                // white in dark mode and vanish.
+                i === lit ? "text-[#0e0e10]" : "text-white/65 hover:text-white"
               )}
             >
               <Icon className="h-5 w-5" strokeWidth={2.25} />
