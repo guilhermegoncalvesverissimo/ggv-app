@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/news/supabase";
 import type { Project, ProjectStatus } from "@/lib/projects/types";
+import { validIcon } from "@/lib/projects/icon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ type Row = {
   tags: string[] | null;
   status: ProjectStatus;
   emoji: string | null;
+  icon?: string | null;
   color: string;
   photos?: Project["photos"] | null;
   created_at: string;
@@ -28,6 +30,7 @@ function toProject(r: Row): Project {
     tags: r.tags ?? [],
     status: r.status,
     emoji: r.emoji ?? undefined,
+    icon: r.icon ?? undefined,
     color: r.color,
     photos: Array.isArray(r.photos) ? r.photos : [],
     createdAt: new Date(r.created_at).getTime(),
@@ -101,6 +104,8 @@ export async function POST(req: Request) {
       tags: Array.isArray(body.tags) ? body.tags : [],
       status,
       emoji: body.emoji?.trim() || null,
+      // Only sent when set, so creating keeps working before 0015 is applied.
+      ...(validIcon(body.icon) ? { icon: body.icon } : {}),
       color,
       ...(ts ? { created_at: ts, updated_at: ts } : {}),
     })

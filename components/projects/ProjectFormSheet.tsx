@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Trash2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR } from "@/lib/wallet/colors";
@@ -12,8 +12,9 @@ import {
 import type { Project, ProjectStatus } from "@/lib/projects/types";
 import { TagsInput } from "./TagsInput";
 import { singleEmoji } from "@/lib/emoji";
-import { PhotoGrid } from "@/components/ui/PhotoGrid";
-import { deletePhoto, uploadPhoto, type Photo } from "@/lib/photos/client";
+import { Camera, X } from "lucide-react";
+import { AvatarCropper } from "@/components/networking/AvatarCropper";
+import { loadImageFromFile } from "@/lib/networking/avatar";
 
 export type ProjectFormValues = {
   name: string;
@@ -22,6 +23,8 @@ export type ProjectFormValues = {
   tags: string[];
   status: ProjectStatus;
   emoji?: string;
+  /** null removes it (edit mode). */
+  icon?: string | null;
   color: string;
 };
 
@@ -35,15 +38,12 @@ export function ProjectFormSheet({
   onSubmit,
   onDelete,
   project,
-  setPhotos,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmit: (values: ProjectFormValues) => void;
   onDelete?: () => void;
   project?: Project | null;
-  /** Edit mode: lets the sheet add/remove photos (saved immediately). */
-  setPhotos?: (update: (photos: Photo[]) => Photo[]) => void;
 }) {
   const isEdit = !!project;
 
@@ -53,6 +53,9 @@ export function ProjectFormSheet({
   const [tags, setTags] = useState<string[]>([]);
   const [status, setStatus] = useState<ProjectStatus>("active");
   const [emoji, setEmoji] = useState("");
+  const [icon, setIcon] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<HTMLImageElement | null>(null);
+  const iconInput = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState<string>(DEFAULT_ACCOUNT_COLOR);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -68,6 +71,7 @@ export function ProjectFormSheet({
       setTags(project.tags);
       setStatus(project.status);
       setEmoji(project.emoji ?? "");
+      setIcon(project.icon ?? null);
       setColor(project.color);
     } else {
       setName("");
@@ -76,6 +80,7 @@ export function ProjectFormSheet({
       setTags([]);
       setStatus("active");
       setEmoji("");
+      setIcon(null);
       setColor(DEFAULT_ACCOUNT_COLOR);
     }
   }, [open, project]);
@@ -90,6 +95,7 @@ export function ProjectFormSheet({
       tags,
       status,
       emoji: emoji.trim() || undefined,
+      icon: icon ?? (project?.icon ? null : undefined),
       color,
     });
     onClose();
@@ -109,18 +115,33 @@ export function ProjectFormSheet({
         }}
       >
         <div className="grid grid-cols-[auto_1fr] gap-2">
-          <label className="block">
+          <div>
             <span className="block text-xs font-medium uppercase tracking-wide text-muted">
-              Emoji
+              Ícone
             </span>
-            <input
-              type="text"
-              value={emoji}
-              onChange={(e) => setEmoji(singleEmoji(e.target.value))}
-              placeholder="🚀"
-              className="mt-1 block h-12 w-14 rounded-2xl bg-canvas-soft/40 px-0 py-0 text-center text-xl leading-none outline-none ring-2 ring-transparent transition focus:bg-card-bg focus:ring-accent"
-            />
-          </label>
+            {icon ? (
+              <div className="relative mt-1 h-12 w-14">
+                {/* eslint-disable-next-line @next/next/no-img-element -- data URL */}
+                <img src={icon} alt="" className="h-12 w-14 rounded-2xl object-cover" />
+                <button
+                  type="button"
+                  aria-label="Remover foto do ícone"
+                  onClick={() => setIcon(null)}
+                  className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-elevated text-white ring-2 ring-card-bg"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={emoji}
+                onChange={(e) => setEmoji(singleEmoji(e.target.value))}
+                placeholder="🚀"
+                className="mt-1 block h-12 w-14 rounded-2xl bg-canvas-soft/40 px-0 py-0 text-center text-xl leading-none outline-none ring-2 ring-transparent transition focus:bg-card-bg focus:ring-accent"
+              />
+            )}
+          </div>
           <label className="block">
             <span className="block text-xs font-medium uppercase tracking-wide text-muted">
               Nome
@@ -136,6 +157,24 @@ export function ProjectFormSheet({
             />
           </label>
         </div>
+        <button
+          type="button"
+          onClick={() => iconInput.current?.click()}
+          className="-mt-1 flex items-center gap-1.5 px-1 text-sm font-medium text-ink"
+        >
+          <Camera className="h-4 w-4" /> {icon ? "Trocar foto do ícone" : "Usar uma foto como ícone"}
+        </button>
+        <input
+          ref={iconInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) setCropping(await loadImageFromFile(file));
+          }}
+        />
 
         <label className="block">
           <span className="block text-xs font-medium uppercase tracking-wide text-muted">
@@ -166,15 +205,6 @@ export function ProjectFormSheet({
           />
         </label>
 
-        {project && setPhotos && !project.id.startsWith("temp_") && (
-          <PhotoGrid
-            bare
-            photos={project.photos ?? []}
-            setPhotos={setPhotos}
-            upload={(p) => uploadPhoto(`/api/projects/${project.id}/fotos`, p)}
-            remove={(id) => deletePhoto(`/api/projects/${project.id}/fotos/${id}`)}
-          />
-        )}
 
         <div>
           <span className="text-xs font-medium uppercase tracking-wide text-muted">
@@ -284,6 +314,16 @@ export function ProjectFormSheet({
           </div>
         )}
       </form>
+      {cropping && (
+        <AvatarCropper
+          image={cropping}
+          onCancel={() => setCropping(null)}
+          onConfirm={(dataUrl) => {
+            setIcon(dataUrl);
+            setCropping(null);
+          }}
+        />
+      )}
     </Sheet>
   );
 }

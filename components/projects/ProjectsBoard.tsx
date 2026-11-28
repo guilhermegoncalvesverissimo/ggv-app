@@ -13,7 +13,7 @@ import {
 import { StatusChips, type StatusFilter } from "./StatusChips";
 
 export function ProjectsBoard() {
-  const { projects, hydrated, addProject, updateProject, removeProject, setProjectPhotos } =
+  const { projects, hydrated, addProject, updateProject, removeProject } =
     useProjects();
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
@@ -134,7 +134,6 @@ export function ProjectsBoard() {
         open={!!editing}
         onClose={() => setEditId(null)}
         project={editing}
-        setPhotos={editId ? (update) => setProjectPhotos(editId, update) : undefined}
         onSubmit={handleEditSubmit}
         onDelete={() => editId && removeProject(editId)}
       />

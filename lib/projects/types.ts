@@ -10,6 +10,8 @@ export type Project = {
   tags: string[];
   status: ProjectStatus;
   emoji?: string;
+  /** Small square photo (data URL) shown instead of the emoji/letter. */
+  icon?: string | null;
   color: string;
   /** Managed by the photo routes, never sent in a PATCH. */
   photos?: TripPhoto[];

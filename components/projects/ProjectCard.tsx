@@ -3,7 +3,6 @@
 import { ExternalLink } from "lucide-react";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/projects/status";
 import type { Project } from "@/lib/projects/types";
-import { photoUrl } from "@/lib/viagens/types";
 
 function shortHost(url: string): string {
   try {
@@ -22,7 +21,7 @@ export function ProjectCard({
   onTap: () => void;
 }) {
   const initial = project.name[0]?.toUpperCase() ?? "?";
-  const cover = project.photos?.[0];
+  const cover = project.icon;
 
   return (
     <button
@@ -31,9 +30,9 @@ export function ProjectCard({
       className="card flex w-full items-start gap-3 p-4 text-left transition active:scale-[0.99]"
     >
       {cover ? (
-        // eslint-disable-next-line @next/next/no-img-element -- auth-gated photo route
+        // eslint-disable-next-line @next/next/no-img-element -- data URL
         <img
-          src={photoUrl(cover.thumbPath)}
+          src={cover}
           alt=""
           className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-[0_8px_20px_-10px_rgba(15,12,41,0.45)]"
         />

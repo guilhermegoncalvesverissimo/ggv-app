@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/news/supabase";
 import type { Project } from "@/lib/projects/types";
+import { validIcon } from "@/lib/projects/icon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,10 @@ export async function PATCH(
     patch.tags = Array.isArray(body.tags) ? body.tags : [];
   if (typeof body.status === "string") patch.status = body.status;
   if ("emoji" in body) patch.emoji = body.emoji?.trim() || null;
+  if ("icon" in body) {
+    if (body.icon && !validIcon(body.icon)) return NextResponse.json({ error: "Ícone inválido" }, { status: 400 });
+    patch.icon = body.icon || null;
+  }
   if (typeof body.color === "string" && body.color) patch.color = body.color;
 
   const { error } = await sb.from("ggv_projects").update(patch).eq("id", id);
