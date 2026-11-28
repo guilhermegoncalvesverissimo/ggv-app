@@ -12,7 +12,7 @@ import {
 const LEGACY_KEY = "ggv:projects:v1";
 const MIGRATED_FLAG = "ggv:projects:migrated";
 
-export type ProjectInput = Omit<Project, "id" | "createdAt" | "updatedAt">;
+export type ProjectInput = Omit<Project, "id" | "createdAt" | "updatedAt" | "photos">;
 
 function tempId(): string {
   return `temp_p_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -172,7 +172,16 @@ export function useProjects() {
     [scheduleReconcile]
   );
 
+  /** Local-only: the photo routes already persisted the change. */
+  const setProjectPhotos = useCallback(
+    (id: string, update: (photos: NonNullable<Project["photos"]>) => NonNullable<Project["photos"]>) => {
+      setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, photos: update(p.photos ?? []) } : p)));
+    },
+    []
+  );
+
   return {
+    setProjectPhotos,
     projects,
     hydrated,
     addProject,

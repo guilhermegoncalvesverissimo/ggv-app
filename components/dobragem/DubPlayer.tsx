@@ -142,7 +142,7 @@ export function DubPlayer({ id }: { id: string }) {
         </div>
 
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">Velocidade da voz · {prefs.rate.toFixed(1)}×</span>
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">Velocidade da voz · {prefs.rate.toFixed(1)}×</span>
           <input
             type="range"
             min={0.8}
@@ -155,7 +155,7 @@ export function DubPlayer({ id }: { id: string }) {
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">Voz</span>
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">Voz</span>
           {voices.length === 0 ? (
             <p className="mt-1 text-sm text-muted">
               Sem vozes portuguesas neste dispositivo. No iPhone: Definições → Acessibilidade → Conteúdo falado → Vozes →

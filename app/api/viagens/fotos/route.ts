@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/news/supabase";
-import { PHOTO_BUCKET } from "@/lib/viagens/types";
+import { PHOTO_BUCKET, VALID_PHOTO_PATH } from "@/lib/photos/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const VALID = /^trips\/[0-9a-f-]{36}\/[a-z0-9_]+\.jpg$/i;
 
 /**
  * Serves a photo from the private bucket. Behind the login like every other
@@ -13,7 +12,7 @@ const VALID = /^trips\/[0-9a-f-]{36}\/[a-z0-9_]+\.jpg$/i;
  */
 export async function GET(req: Request) {
   const path = new URL(req.url).searchParams.get("p") ?? "";
-  if (!VALID.test(path)) return NextResponse.json({ error: "Invalid path" }, { status: 400 });
+  if (!VALID_PHOTO_PATH.test(path)) return NextResponse.json({ error: "Invalid path" }, { status: 400 });
 
   const sb = getSupabaseAdmin();
   if (!sb) return NextResponse.json({ error: "Storage not configured" }, { status: 503 });

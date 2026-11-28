@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Minimal bottom-sheet primitive: fixed overlay + slide-up panel.
@@ -54,7 +55,14 @@ export function Sheet({
   // alone leaves the panel's top — grab handle and upward shadow — peeking
   // out below the nav. Visibility flips at the end of the slide-out (it's in
   // the transition list), so the closing animation still plays.
-  return (
+  // Rendered into <body>, not where the component sits. Inside the page's
+  // scrolling <main>, iOS Safari clips "fixed" elements to that scroll box:
+  // the dimmed backdrop covered only the page column, leaving the header and
+  // side margins bright (and could cut the panel). A portal escapes it.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       aria-hidden={!open}
       className={`fixed inset-0 z-[60] transition ${
@@ -70,13 +78,17 @@ export function Sheet({
       <div
         role="dialog"
         aria-modal="true"
-        className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-[480px] flex-col rounded-t-3xl bg-card-bg px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] shadow-[0_-12px_40px_-12px_rgba(15,12,41,0.35)] transition-[transform,visibility] duration-300 ${
+        className={`absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-[480px] flex-col rounded-t-3xl bg-card-bg px-5 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] shadow-[0_-12px_40px_-12px_rgba(15,12,41,0.35)] transition-[transform,visibility] duration-300 ${
           open ? "visible translate-y-0" : "invisible translate-y-full"
         }`}
       >
-        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-muted/30" />
-        {children}
+        <div className="mx-auto mb-2 h-1.5 w-10 shrink-0 rounded-full bg-muted/30" />
+        {/* Tall forms scroll inside the panel instead of running off-screen. */}
+        <div className="-mx-1 min-h-0 overflow-y-auto overscroll-contain px-1">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
+
+const noopSubscribe = () => () => {};

@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/projects/status";
 import type { Project } from "@/lib/projects/types";
+import { photoUrl } from "@/lib/viagens/types";
 
 function shortHost(url: string): string {
   try {
@@ -21,6 +22,7 @@ export function ProjectCard({
   onTap: () => void;
 }) {
   const initial = project.name[0]?.toUpperCase() ?? "?";
+  const cover = project.photos?.[0];
 
   return (
     <button
@@ -28,14 +30,23 @@ export function ProjectCard({
       onClick={onTap}
       className="card flex w-full items-start gap-3 p-4 text-left transition active:scale-[0.99]"
     >
-      <div
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl text-white shadow-[0_8px_20px_-10px_rgba(15,12,41,0.45)]"
-        style={{
-          background: `linear-gradient(160deg, ${project.color}, ${project.color}cc)`,
-        }}
-      >
-        {project.emoji ?? initial}
-      </div>
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- auth-gated photo route
+        <img
+          src={photoUrl(cover.thumbPath)}
+          alt=""
+          className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-[0_8px_20px_-10px_rgba(15,12,41,0.45)]"
+        />
+      ) : (
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl text-white shadow-[0_8px_20px_-10px_rgba(15,12,41,0.45)]"
+          style={{
+            background: `linear-gradient(160deg, ${project.color}, ${project.color}cc)`,
+          }}
+        >
+          {project.emoji ?? initial}
+        </div>
+      )}
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">

@@ -12,6 +12,8 @@ import {
 import type { Project, ProjectStatus } from "@/lib/projects/types";
 import { TagsInput } from "./TagsInput";
 import { singleEmoji } from "@/lib/emoji";
+import { PhotoGrid } from "@/components/ui/PhotoGrid";
+import { deletePhoto, uploadPhoto, type Photo } from "@/lib/photos/client";
 
 export type ProjectFormValues = {
   name: string;
@@ -33,12 +35,15 @@ export function ProjectFormSheet({
   onSubmit,
   onDelete,
   project,
+  setPhotos,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmit: (values: ProjectFormValues) => void;
   onDelete?: () => void;
   project?: Project | null;
+  /** Edit mode: lets the sheet add/remove photos (saved immediately). */
+  setPhotos?: (update: (photos: Photo[]) => Photo[]) => void;
 }) {
   const isEdit = !!project;
 
@@ -105,7 +110,7 @@ export function ProjectFormSheet({
       >
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <label className="block">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted">
+            <span className="block text-xs font-medium uppercase tracking-wide text-muted">
               Emoji
             </span>
             <input
@@ -113,11 +118,11 @@ export function ProjectFormSheet({
               value={emoji}
               onChange={(e) => setEmoji(singleEmoji(e.target.value))}
               placeholder="🚀"
-              className="mt-1 w-14 rounded-2xl bg-canvas-soft/40 px-3 py-3 text-center text-lg outline-none ring-2 ring-transparent transition focus:bg-card-bg focus:ring-accent"
+              className="mt-1 block h-12 w-14 rounded-2xl bg-canvas-soft/40 px-0 py-0 text-center text-xl leading-none outline-none ring-2 ring-transparent transition focus:bg-card-bg focus:ring-accent"
             />
           </label>
           <label className="block">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted">
+            <span className="block text-xs font-medium uppercase tracking-wide text-muted">
               Nome
             </span>
             <input
@@ -133,7 +138,7 @@ export function ProjectFormSheet({
         </div>
 
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">
             Descrição
           </span>
           <textarea
@@ -146,7 +151,7 @@ export function ProjectFormSheet({
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">
             Link
           </span>
           <input
@@ -160,6 +165,16 @@ export function ProjectFormSheet({
             className="mt-1 w-full rounded-2xl bg-canvas-soft/40 px-4 py-3 text-sm text-ink outline-none ring-2 ring-transparent transition focus:bg-card-bg focus:ring-accent"
           />
         </label>
+
+        {project && setPhotos && !project.id.startsWith("temp_") && (
+          <PhotoGrid
+            bare
+            photos={project.photos ?? []}
+            setPhotos={setPhotos}
+            upload={(p) => uploadPhoto(`/api/projects/${project.id}/fotos`, p)}
+            remove={(id) => deletePhoto(`/api/projects/${project.id}/fotos/${id}`)}
+          />
+        )}
 
         <div>
           <span className="text-xs font-medium uppercase tracking-wide text-muted">

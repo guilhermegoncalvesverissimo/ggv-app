@@ -74,7 +74,7 @@ export function AccountSheet({
             }}
           >
             <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-muted">
+              <span className="block text-xs font-medium uppercase tracking-wide text-muted">
                 Nome
               </span>
               <input
@@ -89,7 +89,7 @@ export function AccountSheet({
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-muted">
+              <span className="block text-xs font-medium uppercase tracking-wide text-muted">
                 Emoji (opcional)
               </span>
               <input

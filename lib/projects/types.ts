@@ -1,3 +1,5 @@
+import type { TripPhoto } from "@/lib/viagens/types";
+
 export type ProjectStatus = "active" | "idea" | "paused" | "done";
 
 export type Project = {
@@ -9,6 +11,8 @@ export type Project = {
   status: ProjectStatus;
   emoji?: string;
   color: string;
+  /** Managed by the photo routes, never sent in a PATCH. */
+  photos?: TripPhoto[];
   createdAt: number;
   updatedAt: number;
 };

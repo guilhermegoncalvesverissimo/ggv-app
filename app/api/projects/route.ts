@@ -14,6 +14,7 @@ type Row = {
   status: ProjectStatus;
   emoji: string | null;
   color: string;
+  photos?: Project["photos"] | null;
   created_at: string;
   updated_at: string;
 };
@@ -28,6 +29,7 @@ function toProject(r: Row): Project {
     status: r.status,
     emoji: r.emoji ?? undefined,
     color: r.color,
+    photos: Array.isArray(r.photos) ? r.photos : [],
     createdAt: new Date(r.created_at).getTime(),
     updatedAt: new Date(r.updated_at).getTime(),
   };

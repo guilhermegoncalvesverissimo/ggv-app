@@ -172,7 +172,7 @@ export function CampaignSheet({
 
       <div className="space-y-2 pt-3">
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">
             Link do site
           </span>
           <input
@@ -189,7 +189,7 @@ export function CampaignSheet({
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">
             {copy.targetLabel}
           </span>
           <div className="mt-1 flex items-center gap-2 rounded-2xl bg-canvas-soft/40 px-4 py-3 ring-2 ring-transparent transition focus-within:bg-card-bg focus-within:ring-accent">

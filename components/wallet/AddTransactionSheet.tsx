@@ -330,7 +330,7 @@ export function AddTransactionSheet({
         {/* Date + note. The note gets the full width: imported ones are long
             ("MB WAY · Luis Pedro Lopes Pereira · gasóleo") and were cut off. */}
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">
             Data
           </span>
           <input
@@ -341,7 +341,7 @@ export function AddTransactionSheet({
           />
         </label>
         <label className="block">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+          <span className="block text-xs font-medium uppercase tracking-wide text-muted">
             Nota
           </span>
           <textarea

@@ -78,7 +78,6 @@ export function localId(prefix = "i"): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export const PHOTO_BUCKET = "ggv-trips";
 
 /** URL the app serves a stored photo from (auth-gated, cached). */
 export function photoUrl(path: string): string {
