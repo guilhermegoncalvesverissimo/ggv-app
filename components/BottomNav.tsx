@@ -202,10 +202,14 @@ export function BottomNav() {
             className={cn(
               "pointer-events-none absolute left-0 top-1/2 h-11 w-11 rounded-full bg-white",
               dragging
-                ? "scale-110 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.5)]"
-                : "transition-[transform,scale] duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)]"
+                ? "shadow-[0_6px_18px_-6px_rgba(0,0,0,0.5)]"
+                : "transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)]"
             )}
-            style={{ transform: `translate(${circleX - 22}px, -50%)` }}
+            // Scale lives in the same transform, after the translate. With the
+            // separate `scale` property (Tailwind's scale-110) the browser
+            // scales the translate too, so the circle drifted ahead of the
+            // finger and overshot the pill at the ends.
+            style={{ transform: `translate(${circleX - 22}px, -50%) scale(${dragging ? 1.1 : 1})` }}
           />
         )}
         {lazer && (
