@@ -100,7 +100,10 @@ export function BottomNav() {
 
   const centres = () => {
     const box = pill.current?.getBoundingClientRect();
-    return tabEls.current.map((el) => {
+    // Only this bar's tabs: after switching main ⇄ Lazer the ref array still
+    // holds the other bar's extra (now detached) links, which measured as
+    // off-screen and dragged the circle out of the pill.
+    return tabEls.current.slice(0, tabs.length).map((el) => {
       const r = el?.getBoundingClientRect();
       return box && r ? r.left - box.left + r.width / 2 : 0;
     });
@@ -125,6 +128,7 @@ export function BottomNav() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- centres() only reads refs + `tabs`, which follows `lazer`
   }, [activeIndex, lazer]);
 
 
