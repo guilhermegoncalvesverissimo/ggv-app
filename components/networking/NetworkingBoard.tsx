@@ -18,6 +18,8 @@ export function NetworkingBoard() {
     setAvatar,
     logEncounter,
     removeEncounter,
+    setEncounterNotes,
+    editEncounterLocal,
   } = usePeople();
 
   const [addOpen, setAddOpen] = useState(false);
@@ -128,6 +130,8 @@ export function NetworkingBoard() {
         onClose={() => setOpenId(null)}
         onLogEncounter={logEncounter}
         onRemoveEncounter={removeEncounter}
+        onEncounterNotes={setEncounterNotes}
+        onEncounterEdit={editEncounterLocal}
         onRename={renamePerson}
         onSetAvatar={setAvatar}
         onRemove={removePerson}

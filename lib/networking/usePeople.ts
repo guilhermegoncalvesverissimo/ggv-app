@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Person } from "./types";
+import type { Encounter, Person } from "./types";
 import {
   createPerson,
   deleteEncounter,
+  patchEncounter,
   deletePerson,
   fetchPeople,
   logEncounter as apiLogEncounter,
@@ -278,7 +279,32 @@ export function usePeople() {
     [scheduleReconcile]
   );
 
+  /** Local change to one encounter (photos are already saved by their routes). */
+  const editEncounterLocal = useCallback(
+    (personId: string, encounterId: string, update: (e: Encounter) => Encounter) => {
+      setPeople((prev) =>
+        prev.map((p) =>
+          p.id === personId
+            ? { ...p, encounters: p.encounters.map((e) => (e.id === encounterId ? update(e) : e)) }
+            : p
+        )
+      );
+    },
+    []
+  );
+
+  const setEncounterNotes = useCallback(
+    (personId: string, encounterId: string, notes: string) => {
+      editEncounterLocal(personId, encounterId, (e) => ({ ...e, notes: notes || undefined }));
+      if (encounterId.startsWith("temp_")) return;
+      void patchEncounter(personId, encounterId, { notes }).catch(() => scheduleReconcile());
+    },
+    [editEncounterLocal, scheduleReconcile]
+  );
+
   return {
+    editEncounterLocal,
+    setEncounterNotes,
     people,
     hydrated,
     addPerson,

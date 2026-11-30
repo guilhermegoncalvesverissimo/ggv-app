@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/news/supabase";
-import type { Person } from "@/lib/networking/types";
+import type { Encounter, Person } from "@/lib/networking/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,16 +16,23 @@ type EncounterRow = {
   id: string;
   person_id: string;
   at: string;
+  notes?: string | null;
+  photos?: Encounter["photos"] | null;
 };
 
 function rowsToPeople(
   people: PersonRow[],
   encounters: EncounterRow[]
 ): Person[] {
-  const byPerson = new Map<string, { id: string; at: number }[]>();
+  const byPerson = new Map<string, Encounter[]>();
   for (const e of encounters) {
     const list = byPerson.get(e.person_id) ?? [];
-    list.push({ id: e.id, at: new Date(e.at).getTime() });
+    list.push({
+      id: e.id,
+      at: new Date(e.at).getTime(),
+      notes: e.notes ?? undefined,
+      photos: Array.isArray(e.photos) ? e.photos : [],
+    });
     byPerson.set(e.person_id, list);
   }
   for (const list of byPerson.values()) {

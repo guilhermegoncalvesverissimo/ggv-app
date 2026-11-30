@@ -92,3 +92,10 @@ export async function deleteEncounter(
     { method: "DELETE" }
   );
 }
+
+export async function patchEncounter(personId: string, encounterId: string, patch: { notes?: string }): Promise<void> {
+  await api(`/api/people/${personId}/encounters/${encounterId}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}

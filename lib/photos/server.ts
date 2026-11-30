@@ -22,7 +22,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function addPhoto(
   sb: SupabaseClient,
-  opts: { table: string; prefix: string; id: string; sqlFile: string },
+  opts: { table: string; prefix: string; id: string; sqlFile: string; touch?: boolean },
   req: Request
 ) {
   let form: FormData;
@@ -75,7 +75,7 @@ export async function addPhoto(
   const photos = [...((row.photos as StoredPhoto[] | null) ?? []), photo];
   const { error } = await sb
     .from(opts.table)
-    .update({ photos, updated_at: new Date().toISOString() })
+    .update({ photos, ...(opts.touch === false ? {} : { updated_at: new Date().toISOString() }) })
     .eq("id", opts.id);
   if (error) {
     await sb.storage.from(PHOTO_BUCKET).remove([photo.path, photo.thumbPath]);
@@ -84,7 +84,7 @@ export async function addPhoto(
   return NextResponse.json({ photo }, { status: 201 });
 }
 
-export async function removePhoto(sb: SupabaseClient, table: string, id: string, photoId: string) {
+export async function removePhoto(sb: SupabaseClient, table: string, id: string, photoId: string, touch = true) {
   const { data: row, error: readErr } = await sb.from(table).select("photos").eq("id", id).single();
   if (readErr || !row) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   const all = (row.photos as StoredPhoto[] | null) ?? [];
@@ -92,7 +92,7 @@ export async function removePhoto(sb: SupabaseClient, table: string, id: string,
   if (!target) return NextResponse.json({ ok: true });
   const { error } = await sb
     .from(table)
-    .update({ photos: all.filter((p) => p.id !== photoId), updated_at: new Date().toISOString() })
+    .update({ photos: all.filter((p) => p.id !== photoId), ...(touch ? { updated_at: new Date().toISOString() } : {}) })
     .eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   // Best effort: a leftover file is harmless, a dangling entry isn't.
@@ -100,5 +100,5 @@ export async function removePhoto(sb: SupabaseClient, table: string, id: string,
   return NextResponse.json({ ok: true });
 }
 
-/** Paths are `<trips|projects>/<uuid>/<photo id>[_t].jpg`. */
-export const VALID_PHOTO_PATH = /^(trips|projects)\/[0-9a-f-]{36}\/[a-z0-9_]+\.jpg$/i;
+/** Paths are `<trips|projects|encounters>/<uuid>/<photo id>[_t].jpg`. */
+export const VALID_PHOTO_PATH = /^(trips|projects|encounters)\/[0-9a-f-]{36}\/[a-z0-9_]+\.jpg$/i;

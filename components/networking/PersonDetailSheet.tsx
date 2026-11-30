@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
-import type { Person } from "@/lib/networking/types";
+import type { Encounter, Person } from "@/lib/networking/types";
 import { encountersInLastDays } from "@/lib/networking/sizing";
 import { AvatarPicker } from "./AvatarPicker";
 import { EncounterTimeline } from "./EncounterTimeline";
@@ -13,6 +13,8 @@ export function PersonDetailSheet({
   onClose,
   onLogEncounter,
   onRemoveEncounter,
+  onEncounterNotes,
+  onEncounterEdit,
   onRename,
   onSetAvatar,
   onRemove,
@@ -21,6 +23,8 @@ export function PersonDetailSheet({
   onClose: () => void;
   onLogEncounter: (id: string) => void;
   onRemoveEncounter: (personId: string, encounterId: string) => void;
+  onEncounterNotes: (personId: string, encounterId: string, notes: string) => void;
+  onEncounterEdit: (personId: string, encounterId: string, update: (e: Encounter) => Encounter) => void;
   onRename: (id: string, name: string) => void;
   onSetAvatar: (id: string, avatar: string | undefined) => void;
   onRemove: (id: string) => void;
@@ -87,7 +91,10 @@ export function PersonDetailSheet({
           Histórico
         </h3>
         <EncounterTimeline
+          personId={person.id}
           encounters={person.encounters}
+          onNotes={(encounterId, notes) => onEncounterNotes(person.id, encounterId, notes)}
+          onEdit={(encounterId, update) => onEncounterEdit(person.id, encounterId, update)}
           onDelete={(encounterId) =>
             onRemoveEncounter(person.id, encounterId)
           }

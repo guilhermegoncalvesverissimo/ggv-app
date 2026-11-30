@@ -2,6 +2,10 @@ export type Encounter = {
   id: string;
   /** Unix ms timestamp */
   at: number;
+  /** Free-text notes about this meeting. */
+  notes?: string;
+  /** Photos (stored in the private bucket, see lib/photos). */
+  photos?: import("@/lib/viagens/types").TripPhoto[];
 };
 
 export type Person = {
