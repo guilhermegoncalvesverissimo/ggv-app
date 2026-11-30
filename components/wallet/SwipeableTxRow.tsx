@@ -86,7 +86,7 @@ export function SwipeableTxRow({
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
-          // capture not supported — that's fine, we still get moves
+          // capture not supported - that's fine, we still get moves
         }
       }
     }
@@ -159,7 +159,7 @@ export function SwipeableTxRow({
         <Trash2 className="h-4 w-4" /> Apagar
       </button>
 
-      {/* Row content — translatable layer */}
+      {/* Row content - translatable layer */}
       <div
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

@@ -7,7 +7,7 @@ export default function NetworkingPage() {
       <SectionTitle>Networking</SectionTitle>
       <p className="-mt-2 text-sm text-ink/60">
         Cada bolha é uma pessoa. Mantém pressionada para registar mais um
-        encontro — quanto mais vezes te vês, maior fica a bolha.
+        encontro - quanto mais vezes te vês, maior fica a bolha.
       </p>
 
       <NetworkingBoard />

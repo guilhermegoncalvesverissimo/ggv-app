@@ -129,7 +129,7 @@ export async function GET() {
   if (aErr) return NextResponse.json({ error: aErr.message }, { status: 500 });
   if (tErr) return NextResponse.json({ error: tErr.message }, { status: 500 });
 
-  // ggv_categories / ggv_budgets are independent — if just one is missing,
+  // ggv_categories / ggv_budgets are independent - if just one is missing,
   // return the rest with an empty list for the missing one.
   const categories = tableMissing(cErr?.message)
     ? []

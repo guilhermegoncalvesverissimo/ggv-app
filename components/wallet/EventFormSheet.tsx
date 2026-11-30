@@ -30,7 +30,7 @@ export function EventFormSheet({
   const [endDate, setEndDate] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Reset when (re)opened — during render, not in an effect.
+  // Reset when (re)opened - during render, not in an effect.
   const formKey = open ? (event?.id ?? "new") : null;
   const [lastKey, setLastKey] = useState<string | null>(null);
   if (formKey !== lastKey) {

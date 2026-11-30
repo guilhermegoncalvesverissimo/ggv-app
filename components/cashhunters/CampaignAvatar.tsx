@@ -6,7 +6,7 @@ import { faviconFor } from "@/lib/cashhunters/favicon";
 /**
  * Square favicon avatar with a clean "first letter" fallback. The fallback
  * only renders when there's no URL, no resolvable favicon, or the image
- * fails to load — it does NOT sit on top of a successful image (which is the
+ * fails to load - it does NOT sit on top of a successful image (which is the
  * bug the v0 component had).
  */
 export function CampaignAvatar({

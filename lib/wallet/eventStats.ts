@@ -18,5 +18,5 @@ export function eventRange(start?: string, end?: string): string | null {
     const [y, m, d] = iso.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
   };
-  return !end || end === start ? f(start) : `${f(start)} – ${f(end)}`;
+  return !end || end === start ? f(start) : `${f(start)} - ${f(end)}`;
 }

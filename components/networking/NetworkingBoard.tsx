@@ -106,7 +106,7 @@ export function NetworkingBoard() {
         </div>
       )}
 
-      {/* Floating "+" — only when there are already bubbles */}
+      {/* Floating "+" - only when there are already bubbles */}
       {people.length > 0 && (
         <button
           type="button"

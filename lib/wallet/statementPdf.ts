@@ -9,7 +9,7 @@ import type { StatementRow } from "./statement";
  *
  * Out vs in: the amount sits under "Dinheiro retirado" or "Dinheiro
  * recebido", but the columns drift (a long description pushes it left), so
- * we decide from the running balance instead — previous balance − amount =
+ * we decide from the running balance instead - previous balance − amount =
  * this balance means money out.
  */
 

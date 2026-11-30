@@ -162,7 +162,7 @@ export function useWallet() {
           setEvents(w.events);
         }
       } catch {
-        /* swallow — 401 redirects, other errors leave empty */
+        /* swallow - 401 redirects, other errors leave empty */
       } finally {
         if (!cancelled) setHydrated(true);
       }
@@ -282,7 +282,7 @@ export function useWallet() {
           });
           if (live && !live.startsWith("temp_")) accountId = live;
           else {
-            // Account never settled — drop the optimistic tx.
+            // Account never settled - drop the optimistic tx.
             setTransactions((prev) =>
               prev.filter((t) => t.id !== optimistic.id)
             );

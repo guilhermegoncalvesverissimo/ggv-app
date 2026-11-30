@@ -7,7 +7,7 @@ import type { NewsPostInput } from "@/lib/news/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET — public list of news posts, newest first. */
+/** GET - public list of news posts, newest first. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const limit = Math.min(Number(url.searchParams.get("limit") ?? 50) || 50, 200);
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 }
 
 /**
- * POST — create a news post. Requires `Authorization: Bearer <MCP_BEARER_TOKEN>`.
+ * POST - create a news post. Requires `Authorization: Bearer <MCP_BEARER_TOKEN>`.
  * Same payload shape used by the MCP `save_news_post` tool, exposed as a plain
  * REST endpoint for testing with curl.
  */

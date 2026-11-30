@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 
 /**
- * Two outlined hearts, like 💕 — a big one bottom-left and a small one
+ * Two outlined hearts, like 💕 - a big one bottom-left and a small one
  * top-right. Drawn from lucide's heart path so it sits with the other nav
  * icons; `non-scaling-stroke` keeps both outlines the same weight even
  * though each heart is scaled differently.

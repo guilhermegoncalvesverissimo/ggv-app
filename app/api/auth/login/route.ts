@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       { status: 503 }
     );
   }
-  // Trim both sides defensively — iOS paste, Vercel env quirks, etc. can
+  // Trim both sides defensively - iOS paste, Vercel env quirks, etc. can
   // introduce trailing whitespace that turns a correct password into a 401.
   const expected = expectedRaw.trim();
   const provided = (body.password ?? "").trim();

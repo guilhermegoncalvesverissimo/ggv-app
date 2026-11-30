@@ -26,7 +26,7 @@ create index if not exists encounters_at_idx
   on public.encounters (at desc);
 
 -- Writes go through the Next.js server with the service role key (bypasses
--- RLS). Reads also happen server-side. No anon access — the Next.js proxy
+-- RLS). Reads also happen server-side. No anon access - the Next.js proxy
 -- enforces the session cookie before any handler runs.
 alter table public.people     enable row level security;
 alter table public.encounters enable row level security;

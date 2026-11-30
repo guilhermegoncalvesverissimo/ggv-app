@@ -6,7 +6,7 @@ export default function ViagensPage() {
     <div className="space-y-4 pt-1">
       <SectionTitle>Viagens</SectionTitle>
       <p className="-mt-2 text-sm text-ink/60">
-        Planeia as próximas — roteiro, checklist da mala e orçamento.
+        Planeia as próximas - roteiro, checklist da mala e orçamento.
       </p>
 
       <TripsBoard />

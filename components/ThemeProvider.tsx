@@ -38,7 +38,7 @@ function readInitial(): Theme {
 
 // Theme as an external store (localStorage + system preference). The server
 // renders "light"; reading the real value through useSyncExternalStore lets
-// React switch after hydration instead of failing it — reading localStorage
+// React switch after hydration instead of failing it - reading localStorage
 // in a useState initializer made dark-mode users hit hydration errors.
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());

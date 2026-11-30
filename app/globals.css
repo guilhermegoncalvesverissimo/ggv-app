@@ -5,7 +5,7 @@
   --color-canvas: #ffffff;        /* page background */
   --color-canvas-soft: #f3f3f6;   /* chips, dividers, stat boxes */
 
-  /* Card surface — separate from canvas so it can shift independently
+  /* Card surface - separate from canvas so it can shift independently
    * in dark mode (cards stay slightly raised above the page). */
   --color-card-bg: #ffffff;
   --color-card-border: rgba(15, 12, 41, 0.06);
@@ -22,7 +22,7 @@
   --color-elevated: #0e0e10;
   --color-on-elevated: #ffffff;
 
-  /* Accent / primary action — used by chat bubbles, send button, empty-state
+  /* Accent / primary action - used by chat bubbles, send button, empty-state
    * icons, etc. Now mirrors `ink` (near-black in light, near-white in dark)
    * so the brand feels strict monochrome. `--color-on-accent` is the foreground
    * paired with it. */
@@ -42,7 +42,7 @@
   --radius-pill: 9999px;
 }
 
-/* Dark mode — applied when `<html>` has the `dark` class. Light mode is the
+/* Dark mode - applied when `<html>` has the `dark` class. Light mode is the
  * default (no class needed). The pre-paint script in layout.tsx sets the
  * class synchronously to avoid a flash. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -117,7 +117,7 @@ body {
   display: none;
 }
 
-/* Card primitive — uses the card tokens so it shifts cleanly between
+/* Card primitive - uses the card tokens so it shifts cleanly between
  * light and dark. */
 .card {
   background: var(--color-card-bg);
@@ -129,7 +129,7 @@ body {
 }
 
 /* Long-press feedback ring (used by Networking bubbles). Uses the
- * currentColor of the host element so it inherits the right tone — the
+ * currentColor of the host element so it inherits the right tone - the
  * bubble sets a dark stroke in light mode, light in dark. */
 @keyframes pulseRing {
   0% { box-shadow: 0 0 0 0 rgba(14, 14, 16, 0.45); }
@@ -168,7 +168,7 @@ body[data-sheet-open="true"] .bottom-nav-pill {
 }
 
 /* Dark mode: "selected" and primary surfaces (bg-elevated + white text) were
- * #2a2a32 on #18181d cards — a selected chip, the active status, the primary
+ * #2a2a32 on #18181d cards - a selected chip, the active status, the primary
  * button and checked circles barely stood out. In dark they invert to a light
  * fill with dark text, like iOS. */
 .dark .bg-elevated.text-white,

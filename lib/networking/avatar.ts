@@ -41,7 +41,7 @@ export function cropAvatar(
   canvas.height = target;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context not available");
-  // JPEG has no alpha — paint white first so transparent PNGs don't go black.
+  // JPEG has no alpha - paint white first so transparent PNGs don't go black.
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, target, target);
   ctx.imageSmoothingQuality = "high";

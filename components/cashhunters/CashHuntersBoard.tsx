@@ -40,7 +40,7 @@ export function CashHuntersBoard() {
     removeCampaign,
   } = useCashHunters();
 
-  // One global "currently-editing" — the sheet figures out the kind from
+  // One global "currently-editing" - the sheet figures out the kind from
   // editing.kind, which is set on the row when it was created.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addingKind, setAddingKind] = useState<Kind | null>(null);
@@ -103,7 +103,7 @@ export function CashHuntersBoard() {
         {renderSection("campaign", campaigns)}
       </div>
 
-      {/* Create sheet — kind chosen by which section's + you tapped. */}
+      {/* Create sheet - kind chosen by which section's + you tapped. */}
       <CampaignSheet
         open={addingKind !== null}
         onClose={() => setAddingKind(null)}
@@ -114,7 +114,7 @@ export function CashHuntersBoard() {
         onDelete={removeCampaign}
       />
 
-      {/* Edit sheet — kind comes from the row being edited. */}
+      {/* Edit sheet - kind comes from the row being edited. */}
       <CampaignSheet
         open={!!editing}
         onClose={() => setEditingId(null)}

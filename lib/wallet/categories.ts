@@ -37,7 +37,7 @@ const BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
  * Module-level registry of the user's custom categories. useWallet keeps this
  * in sync after loading them from Supabase, so the pure `categoryById` /
  * `categoriesFor` helpers (used in many components) resolve custom categories
- * too — no prop drilling needed. Client-only; SSR renders built-ins.
+ * too - no prop drilling needed. Client-only; SSR renders built-ins.
  */
 let CUSTOM = new Map<string, Category>();
 

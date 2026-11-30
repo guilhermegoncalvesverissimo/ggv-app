@@ -105,7 +105,7 @@ export function ChatBoard() {
           </div>
           <h2 className="text-lg font-semibold tracking-tight">Sem notas</h2>
           <p className="max-w-xs text-sm text-muted">
-            Escreve qualquer coisa em baixo — ideias, lembretes, o que quiseres.
+            Escreve qualquer coisa em baixo - ideias, lembretes, o que quiseres.
             Tudo é guardado e sincroniza entre dispositivos.
           </p>
         </div>

@@ -1,5 +1,5 @@
 -- CashHunters: campanhas de cashback / promoções para fazer.
--- Steps stored as JSONB array of { id, label, done } — small/bounded so a
+-- Steps stored as JSONB array of { id, label, done } - small/bounded so a
 -- separate join table would be overkill. Prefixed `ggv_` (shared Supabase).
 
 create extension if not exists pgcrypto;

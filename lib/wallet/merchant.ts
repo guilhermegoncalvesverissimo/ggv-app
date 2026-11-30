@@ -1,8 +1,8 @@
 /** Pure helpers shared by the Apple Pay webhook and the statement import. */
 
 /**
- * Shortcuts hands the amount over as localised text — "€4,50", "4,50 €",
- * "1.234,56 €", "$1,234.56", "-12,00 €" — or sometimes a bare number.
+ * Shortcuts hands the amount over as localised text - "€4,50", "4,50 €",
+ * "1.234,56 €", "$1,234.56", "-12,00 €" - or sometimes a bare number.
  * Returns signed cents, or null when there's no number in it.
  */
 export function parseAmount(raw: unknown): number | null {

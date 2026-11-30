@@ -120,7 +120,7 @@ export function NewsFeed() {
         <h2 className="text-lg font-semibold tracking-tight">Sem posts ainda</h2>
         <p className="max-w-xs text-sm text-muted">
           Assim que a routine correr e empurrar os tweets traduzidos, aparecem
-          aqui — primeiro os mais recentes. Puxa para baixo para atualizar.
+          aqui - primeiro os mais recentes. Puxa para baixo para atualizar.
         </p>
       </div>
     );

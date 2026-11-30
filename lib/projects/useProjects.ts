@@ -59,7 +59,7 @@ async function migrateLegacy(): Promise<void> {
         createdAt: p.createdAt,
       });
     } catch {
-      /* skip and continue — partial-failure tolerant */
+      /* skip and continue - partial-failure tolerant */
     }
   }
   markMigrated();

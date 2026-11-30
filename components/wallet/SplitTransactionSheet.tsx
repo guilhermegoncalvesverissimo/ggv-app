@@ -21,7 +21,7 @@ type Payload = {
 };
 
 /**
- * Splits one transaction into parts, each with its own category — e.g. one
+ * Splits one transaction into parts, each with its own category - e.g. one
  * MB WAY to a friend that was fuel + dinner. The first part stays the
  * original transaction (edited); the others become new transactions with
  * the same date, account and event. The parts must add up to the total.
@@ -159,7 +159,7 @@ export function SplitTransactionSheet({
               type="text"
               value={p.note}
               onChange={(e) => update(p.key, { note: e.target.value.slice(0, 60) })}
-              placeholder={i === 0 ? "Detalhe (ex.: gasóleo) — opcional" : "Detalhe (ex.: jantar) — opcional"}
+              placeholder={i === 0 ? "Detalhe (ex.: gasóleo) - opcional" : "Detalhe (ex.: jantar) - opcional"}
               className="w-full rounded-2xl bg-card-bg px-3 py-2 text-sm text-ink outline-none ring-2 ring-transparent focus:ring-accent"
             />
           </div>

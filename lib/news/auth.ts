@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 /**
  * Bearer-token check against `MCP_BEARER_TOKEN`. Returns false if no token is
- * configured or if the request doesn't carry it — never `true` by default.
+ * configured or if the request doesn't carry it - never `true` by default.
  */
 export function checkBearer(req: NextRequest | Request): boolean {
   const expected = process.env.MCP_BEARER_TOKEN;

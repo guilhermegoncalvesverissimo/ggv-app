@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  *
  * The value is `<base64url-payload>.<base64url-signature>`. Verification is
  * constant-time. There's only ever one valid "user" so the payload is just
- * `{exp: <unix-ms>}` — no user id needed.
+ * `{exp: <unix-ms>}` - no user id needed.
  */
 
 export const SESSION_COOKIE = "ggv_session";

@@ -1,6 +1,6 @@
 /**
  * URL helpers for cashhunter campaign rows. Favicons come from Google's
- * `s2/favicons` endpoint — free, cached, reliable, accepts a sz hint.
+ * `s2/favicons` endpoint - free, cached, reliable, accepts a sz hint.
  * If the user typed `acme.com` without a scheme, we still resolve it.
  */
 

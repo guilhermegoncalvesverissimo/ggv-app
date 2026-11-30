@@ -27,9 +27,9 @@ export function formatRange(start?: string, end?: string): string | null {
   const b = parse(end);
   if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
     const month = b.toLocaleDateString("pt-PT", { month: "short" });
-    return `${a.getDate()}–${b.getDate()} ${month}`;
+    return `${a.getDate()}-${b.getDate()} ${month}`;
   }
-  return `${formatDay(start)} – ${formatDay(end)}`;
+  return `${formatDay(start)} - ${formatDay(end)}`;
 }
 
 export function tripLength(start?: string, end?: string): number | null {

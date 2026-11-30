@@ -1,4 +1,4 @@
--- Personal "chat with yourself" — notes/messages stream for the Chat tab.
+-- Personal "chat with yourself" - notes/messages stream for the Chat tab.
 -- Single-user, so no author column. Text is capped at 4000 chars (notes,
 -- not essays). Index on created_at for fast pagination newest-first.
 

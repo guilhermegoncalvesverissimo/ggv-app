@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "GGV",
-  description: "App pessoal — notícias, networking, wallet, projetos.",
+  description: "App pessoal - notícias, networking, wallet, projetos.",
   applicationName: "GGV",
   appleWebApp: {
     capable: true,

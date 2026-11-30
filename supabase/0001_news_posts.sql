@@ -31,4 +31,4 @@ create policy "Allow anon read"
   using (true);
 
 -- Writes go through the Next.js server with the service role key, which
--- bypasses RLS — no policy needed for inserts/updates from anon.
+-- bypasses RLS - no policy needed for inserts/updates from anon.

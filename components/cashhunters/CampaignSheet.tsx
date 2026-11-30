@@ -54,7 +54,7 @@ export function CampaignSheet({
   editing: Campaign | null;
   /** Which flavour of item this sheet is editing/creating. */
   kind: Kind;
-  /** Receives the input WITHOUT kind — parent stamps it. */
+  /** Receives the input WITHOUT kind - parent stamps it. */
   onCreate: (input: Omit<CampaignInput, "kind">) => Campaign;
   onUpdate: (id: string, patch: Partial<CampaignInput>) => void;
   onDelete: (id: string) => void;
@@ -297,7 +297,7 @@ export function CampaignSheet({
         <div className="pt-4">
           {completed && cleanTarget > 0 && kind === "campaign" && (
             <div className="mb-3 rounded-2xl bg-success/10 px-4 py-2.5 text-center text-sm font-medium text-success">
-              Campanha completa — {formatCents(editing.targetCents)} ganhos 🎉
+              Campanha completa - {formatCents(editing.targetCents)} ganhos 🎉
             </div>
           )}
           {completed && kind === "card" && (

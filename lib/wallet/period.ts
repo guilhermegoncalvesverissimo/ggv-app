@@ -34,14 +34,14 @@ export function currentMonth(now = new Date()): Period {
   return { kind: "month", year: now.getFullYear(), month: now.getMonth() };
 }
 
-/** Short label for the stepper / list header — "Maio 2026", "2026", "Tudo". */
+/** Short label for the stepper / list header - "Maio 2026", "2026", "Tudo". */
 export function periodLabel(p: Period): string {
   if (p.kind === "month") return `${cap(MONTHS[p.month])} ${p.year}`;
   if (p.kind === "year") return `${p.year}`;
   return "Tudo";
 }
 
-/** Hero card label — "Saldo de maio 2026", "Saldo de 2026", "Saldo total". */
+/** Hero card label - "Saldo de maio 2026", "Saldo de 2026", "Saldo total". */
 export function heroLabel(p: Period): string {
   if (p.kind === "month") return `Saldo de ${MONTHS[p.month]} ${p.year}`;
   if (p.kind === "year") return `Saldo de ${p.year}`;

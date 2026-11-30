@@ -1,5 +1,5 @@
 export const ACCOUNT_COLORS = [
-  "#0e0e10", // ink — matches the new monochrome accent (default)
+  "#0e0e10", // ink - matches the new monochrome accent (default)
   "#3b82f6", // blue
   "#22c55e", // green
   "#f97316", // orange

@@ -226,7 +226,7 @@ export function AddTransactionSheet({
           />
         </div>
 
-        {/* Account picker — only when there are multiple accounts */}
+        {/* Account picker - only when there are multiple accounts */}
         {accounts.length > 1 && (
           <div className="-mx-5 overflow-x-auto px-5">
             <div className="flex gap-2 pb-1">

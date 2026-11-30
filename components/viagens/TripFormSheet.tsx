@@ -45,7 +45,7 @@ export function TripFormSheet({
   const [budget, setBudget] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Reset the form whenever the sheet opens — done while rendering rather
+  // Reset the form whenever the sheet opens - done while rendering rather
   // than in an effect, so it never paints stale values.
   const formKey = open ? (trip?.id ?? "new") : null;
   const [lastKey, setLastKey] = useState<string | null>(null);

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /**
  * English captions of a YouTube video, as timed segments. Reads the caption
  * track list from the watch page (falling back to the Android player API)
- * and downloads the English track — manual captions preferred over
+ * and downloads the English track - manual captions preferred over
  * automatic ones. Must run server-side: YouTube doesn't allow these requests
  * from the browser (CORS).
  */

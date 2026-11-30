@@ -72,7 +72,7 @@ export function Bubble({
   return (
     <button
       type="button"
-      aria-label={`${person.name} — ${person.encounters.length} encontro${
+      aria-label={`${person.name} - ${person.encounters.length} encontro${
         person.encounters.length === 1 ? "" : "s"
       }`}
       onPointerDown={(e) => {
@@ -131,7 +131,7 @@ export function Bubble({
         </div>
       )}
 
-      {/* Encounter count — bottom right badge when there's an avatar to keep
+      {/* Encounter count - bottom right badge when there's an avatar to keep
           the photo visible; centered chip otherwise. */}
       {person.encounters.length > 0 && (
         <span

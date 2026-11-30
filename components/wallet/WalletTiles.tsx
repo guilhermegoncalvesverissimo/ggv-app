@@ -17,7 +17,7 @@ import { periodLabel, type Period } from "@/lib/wallet/period";
  *
  * The palette is deliberately fixed rather than themed. These are solid blocks
  * that carry their own contrast, the same way the bottom nav pill stays dark in
- * both themes — letting them follow the light/dark tokens would wash the whole
+ * both themes - letting them follow the light/dark tokens would wash the whole
  * effect out.
  */
 const LIME = "#c6f432";
@@ -73,7 +73,7 @@ export function WalletTiles({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Row 1 — wide title card + narrow stat card */}
+      {/* Row 1 - wide title card + narrow stat card */}
       <div className="flex gap-3">
         <div
           style={{ backgroundColor: LIME, color: INK }}
@@ -89,14 +89,14 @@ export function WalletTiles({
           </div>
         </div>
 
-        {/* CashHunters — centred, like the "9" card in the reference. */}
+        {/* CashHunters - centred, like the "9" card in the reference. */}
         <Tile
           href="/finance/cashhunters"
           bg={BLUE}
           fg="#ffffff"
           className="items-center justify-center text-center"
         >
-          {/* The mark is blue-on-white, so it sits in a white badge — the same
+          {/* The mark is blue-on-white, so it sits in a white badge - the same
               treatment the logo gets in the reference. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -105,7 +105,7 @@ export function WalletTiles({
             className="h-7 w-7 rounded-lg bg-white object-contain p-0.5"
           />
           <div className="mt-1 text-3xl font-bold leading-none tracking-tight tabular-nums">
-            {hydrated ? active.length : "—"}
+            {hydrated ? active.length : "-"}
           </div>
           <div className="mt-1 text-[10px] font-bold leading-tight">
             CashHunters
@@ -144,7 +144,7 @@ export function WalletTiles({
         </Tile>
       </div>
 
-      {/* Row 3 — where the balance, the list and the add button live. */}
+      {/* Row 3 - where the balance, the list and the add button live. */}
       <div className="flex gap-3">
         <Tile
           href="/finance/transacoes"

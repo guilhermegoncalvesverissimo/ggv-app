@@ -156,7 +156,7 @@ export function BottomNav() {
   useEffect(() => {
     const measure = () => {
       setRest(activeIndex >= 0 ? centres()[activeIndex] ?? null : null);
-      // A released drag hands the circle back once the new tab is active —
+      // A released drag hands the circle back once the new tab is active -
       // in the same update as the new resting spot, so it never jumps back.
       setDragAt((d) => (d && !d.live ? null : d));
     };
@@ -287,7 +287,7 @@ export function BottomNav() {
               className={cn(
                 "relative z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150",
                 // The circle under the lit tab is always white in both themes,
-                // so its icon must always be dark — `text-ink` would invert to
+                // so its icon must always be dark - `text-ink` would invert to
                 // white in dark mode and vanish.
                 i === lit ? "text-[#0e0e10]" : "text-white/65 hover:text-white"
               )}

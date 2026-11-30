@@ -36,7 +36,7 @@ function popupFor(r: Restaurante): HTMLElement {
 }
 
 // Mapa (Leaflet + OpenStreetMap). Com 3000+ pontos, os marcadores são
-// círculos desenhados em canvas — muito mais leves do que ícones.
+// círculos desenhados em canvas - muito mais leves do que ícones.
 export default function RestaurantesMap({
   items,
   selectedId,

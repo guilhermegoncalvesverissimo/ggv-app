@@ -37,7 +37,7 @@ export function AvatarPicker({
     try {
       setEditing(await loadImageFromFile(file));
     } catch {
-      // Could surface an error toast — for now, silently keep the previous avatar.
+      // Could surface an error toast - for now, silently keep the previous avatar.
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";

@@ -11,7 +11,7 @@ const PROTOCOL_VERSION = "2025-06-18";
 /** Methods that bypass the bearer check.
  *
  *  `tools/call` is public for now because claude.ai's custom-connector dialog
- *  doesn't expose a way to configure static bearer tokens — only OAuth 2.1.
+ *  doesn't expose a way to configure static bearer tokens - only OAuth 2.1.
  *  The trade-off is acceptable for a personal, single-user app with a
  *  non-public URL and non-sensitive data (publicly-posted tweets translated
  *  for the owner's own feed). Tighten by implementing OAuth 2.1 if/when the
@@ -39,7 +39,7 @@ const TOOLS = [
   {
     name: "save_news_post",
     description:
-      "Save a news post (e.g. an X/Twitter post by Boris Cherny) into GGV's Notícias feed, with a Portuguese translation. The combination of `source` and `postedAt` is treated as the unique key — calling this with the same source URL again will update the existing entry rather than create a duplicate.",
+      "Save a news post (e.g. an X/Twitter post by Boris Cherny) into GGV's Notícias feed, with a Portuguese translation. The combination of `source` and `postedAt` is treated as the unique key - calling this with the same source URL again will update the existing entry rather than create a duplicate.",
     inputSchema: {
       type: "object",
       required: ["source", "originalText", "translation", "postedAt"],
@@ -47,7 +47,7 @@ const TOOLS = [
         source: {
           type: "string",
           description:
-            "URL of the original post — e.g. https://x.com/bcherny/status/123…",
+            "URL of the original post - e.g. https://x.com/bcherny/status/123…",
         },
         author: {
           type: "string",

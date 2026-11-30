@@ -30,7 +30,7 @@ function LoginForm() {
         setSubmitting(false);
         return;
       }
-      // Cookie is set — force a full-page navigation so the proxy re-runs.
+      // Cookie is set - force a full-page navigation so the proxy re-runs.
       window.location.href = next;
     } catch (e) {
       setError((e as Error).message);

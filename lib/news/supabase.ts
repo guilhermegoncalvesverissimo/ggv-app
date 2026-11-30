@@ -4,7 +4,7 @@ let cached: SupabaseClient | null = null;
 
 /**
  * Server-side Supabase client using the service role key. Never bundle this
- * into client components — the service role bypasses Row Level Security.
+ * into client components - the service role bypasses Row Level Security.
  */
 export function getSupabaseAdmin(): SupabaseClient | null {
   if (cached) return cached;

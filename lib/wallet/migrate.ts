@@ -63,7 +63,7 @@ export function readWalletStorage(): WalletState {
       }
     }
   } catch {
-    // ignore — fall through to empty
+    // ignore - fall through to empty
   }
 
   return emptyState();
@@ -74,6 +74,6 @@ export function writeWalletStorage(state: WalletState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // quota / privacy — silently ignore.
+    // quota / privacy - silently ignore.
   }
 }

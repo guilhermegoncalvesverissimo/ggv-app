@@ -1,5 +1,5 @@
 -- CashHunters: distinguish 'campaign' (one-shot cashback / promo) from
--- 'card' (a recurring credit-card flow scheme). One table, one schema —
+-- 'card' (a recurring credit-card flow scheme). One table, one schema -
 -- the kind column just lets the UI split the list into two sections.
 
 alter table public.ggv_cashhunters

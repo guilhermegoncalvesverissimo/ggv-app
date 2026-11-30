@@ -323,7 +323,7 @@ function Itinerary({
                 onClick={() => setSheet({ date: d })}
                 className="w-full rounded-3xl border border-dashed border-card-border px-4 py-3 text-left text-sm text-muted"
               >
-                Dia livre — toca para planear
+                Dia livre - toca para planear
               </button>
             ) : (
               list.map((i) => (

@@ -5,7 +5,7 @@
  * Splits by grapheme (what you see as one character) rather than with
  * `.slice(0, 2)`: flags (🇳🇴 is two regional-indicator code points, four
  * UTF-16 units), skin tones and ZWJ sequences (👨‍👩‍👧) are longer than two
- * units, and slicing them left a broken half — a boxed "N" for 🇳🇴.
+ * units, and slicing them left a broken half - a boxed "N" for 🇳🇴.
  */
 export function singleEmoji(value: string): string {
   const v = value.trim();

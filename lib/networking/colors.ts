@@ -1,5 +1,5 @@
 // Curated palette for hash-derived avatar gradients. No purples / violets /
-// indigos — those clash with the monochrome accent.
+// indigos - those clash with the monochrome accent.
 const PALETTE = [
   "#ec4899", // pink
   "#f97316", // orange

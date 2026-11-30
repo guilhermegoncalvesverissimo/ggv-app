@@ -12,7 +12,7 @@ export function Sparkline({
   positive,
 }: {
   transactions: Transaction[];
-  /** Net is positive — colour the curve in success/accent. */
+  /** Net is positive - colour the curve in success/accent. */
   positive: boolean;
 }) {
   const gradId = useId();
@@ -23,7 +23,7 @@ export function Sparkline({
   }, [transactions]);
 
   if (!paths || transactions.length < 2) {
-    // Not enough data — render a subtle baseline so the layout doesn't jump.
+    // Not enough data - render a subtle baseline so the layout doesn't jump.
     return (
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}

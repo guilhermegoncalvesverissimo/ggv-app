@@ -85,7 +85,7 @@ export function SwipeToDelete({
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
-          /* capture not supported — moves still fire */
+          /* capture not supported - moves still fire */
         }
       }
     }

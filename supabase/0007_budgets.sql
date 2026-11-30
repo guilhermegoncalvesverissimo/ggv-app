@@ -1,4 +1,4 @@
--- Monthly budgets per category (recurring — one amount applies to every
+-- Monthly budgets per category (recurring - one amount applies to every
 -- month; the spent % is computed against the month you're viewing).
 -- One row per category; `category` is the built-in id string or a custom
 -- category UUID. Prefixed `ggv_` for the shared Supabase project.

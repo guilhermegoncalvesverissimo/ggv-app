@@ -1,6 +1,6 @@
 /**
  * Shrinks a picked photo in the browser before upload: a phone photo is
- * 3–8 MB (and Vercel functions take at most 4.5 MB per request), so we send a
+ * 3-8 MB (and Vercel functions take at most 4.5 MB per request), so we send a
  * ~1600px JPEG for viewing plus a ~480px one for the grid.
  */
 

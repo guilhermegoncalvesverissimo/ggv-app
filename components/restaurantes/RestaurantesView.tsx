@@ -87,7 +87,7 @@ export function RestaurantesView() {
   const [hidden, setHidden] = useState<Set<string>>(new Set(["Desiludiu ou não volto"]));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [origin, setOrigin] = useState<Origem | null>(null);
-  // Pesquisa de locais (terra, morada, sítio) — OpenStreetMap/Nominatim.
+  // Pesquisa de locais (terra, morada, sítio) - OpenStreetMap/Nominatim.
   const [placeQuery, setPlaceQuery] = useState("");
   const [placeResults, setPlaceResults] = useState<{ label: string; lat: number; lng: number }[] | null>(null);
   const [placeSearching, setPlaceSearching] = useState(false);

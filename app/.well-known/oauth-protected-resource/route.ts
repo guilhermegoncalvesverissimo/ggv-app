@@ -8,7 +8,7 @@ export const dynamic = "force-static";
  *
  * Lets MCP clients (e.g. claude.ai's custom connector dialog) discover that
  * this resource accepts bearer authentication. We don't run an OAuth server,
- * so `authorization_servers` is empty — clients should fall back to a static
+ * so `authorization_servers` is empty - clients should fall back to a static
  * bearer token configured in their UI.
  */
 export async function GET() {

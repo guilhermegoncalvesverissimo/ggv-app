@@ -25,7 +25,7 @@ const TX_PAGE = 50;
 type AccountFilter = string | "all";
 
 /**
- * The balance, the sparkline and the transaction list — everything that used to
+ * The balance, the sparkline and the transaction list - everything that used to
  * sit under the wallet's tiles. The wallet landing page is tiles only now, so
  * this lives behind the "Transações" tile instead of being deleted.
  */

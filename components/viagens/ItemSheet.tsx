@@ -44,7 +44,7 @@ export function ItemSheet({
   const [cost, setCost] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Reset the form whenever the sheet opens (or switches item) — done while
+  // Reset the form whenever the sheet opens (or switches item) - done while
   // rendering rather than in an effect, so it never paints stale values.
   const formKey = open ? `${item?.id ?? "new"}|${defaultDate ?? ""}` : null;
   const [lastKey, setLastKey] = useState<string | null>(null);

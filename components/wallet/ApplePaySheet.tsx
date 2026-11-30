@@ -84,7 +84,7 @@ export function ApplePaySheet({ open, onClose }: { open: boolean; onClose: () =>
             </span>
           </Step>
           <Step n={4}>
-            (Opcional) Adiciona <b>Mostrar notificação</b> com o <b>Conteúdo do URL</b> —
+            (Opcional) Adiciona <b>Mostrar notificação</b> com o <b>Conteúdo do URL</b> -
             recebes “Despesa registada: 4,50 € · Pingo Doce (Comida, Revolut)”.
           </Step>
         </ol>

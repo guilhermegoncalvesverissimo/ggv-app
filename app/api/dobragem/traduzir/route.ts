@@ -10,7 +10,7 @@ export const maxDuration = 60;
  *
  * Free by default (Google Translate's public web endpoint, no key). If
  * ANTHROPIC_API_KEY is set in Vercel, Claude does it instead: better, in
- * pt-PT, and aware of the surrounding lines — at a cost of cents per video.
+ * pt-PT, and aware of the surrounding lines - at a cost of cents per video.
  */
 
 const SYSTEM =

@@ -37,7 +37,7 @@ export function CampaignRow({
           )}
         </div>
         <p className="truncate text-xs text-accent">
-          {shortHost(campaign.url) || "—"}
+          {shortHost(campaign.url) || "-"}
         </p>
         {total > 0 && (
           <div className="mt-2 flex items-center gap-2">

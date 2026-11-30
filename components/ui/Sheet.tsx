@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
  *
  * While open, sets `document.body.dataset.sheetOpen = "true"` (refcounted so
  * nested sheets work). The floating BottomNav listens to that attribute via
- * CSS to fade itself out — without that, on iOS Safari the navbar can sit
+ * CSS to fade itself out - without that, on iOS Safari the navbar can sit
  * on top of the sheet's action buttons even with z-50, because fixed-element
  * stacking quirks ignore plain z-index in some PWA contexts.
  */
@@ -52,7 +52,7 @@ export function Sheet({
   // A closed panel is pushed down by its own height *and* made invisible.
   // In the installed iOS PWA a fixed `inset-0` box can stop short of the
   // screen's bottom edge (above the home indicator), so translate-y-full
-  // alone leaves the panel's top — grab handle and upward shadow — peeking
+  // alone leaves the panel's top - grab handle and upward shadow - peeking
   // out below the nav. Visibility flips at the end of the slide-out (it's in
   // the transition list), so the closing animation still plays.
   // Rendered into <body>, not where the component sits. Inside the page's

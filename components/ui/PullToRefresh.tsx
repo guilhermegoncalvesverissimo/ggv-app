@@ -120,7 +120,7 @@ export function PullToRefresh({
       style={{ touchAction: "pan-y" }}
       className={`relative ${className}`}
     >
-      {/* Spinner indicator — fades in as you pull, rotates with progress,
+      {/* Spinner indicator - fades in as you pull, rotates with progress,
        *  spins continuously while refreshing. */}
       <div
         aria-hidden

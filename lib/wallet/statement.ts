@@ -1,7 +1,7 @@
 import { guessCategory, parseAmount } from "./merchant";
 
 /**
- * Parses a bank statement CSV — built for Revolut's export (Type, Product,
+ * Parses a bank statement CSV - built for Revolut's export (Type, Product,
  * Started Date, Completed Date, Description, Amount, Fee, Currency, State,
  * Balance), but finds columns by name (English or Portuguese), so similar
  * exports work too.

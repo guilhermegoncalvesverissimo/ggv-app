@@ -177,7 +177,7 @@ export function CategoriesOverview({
             </text>
           </svg>
 
-          {/* Legend — each row opens its transactions */}
+          {/* Legend - each row opens its transactions */}
           <ul className="min-w-0 flex-1 space-y-1">
             {rows.map((s) => (
               <li key={s.category}>

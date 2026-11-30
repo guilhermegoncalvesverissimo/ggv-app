@@ -10,7 +10,7 @@ import { WalletTiles } from "./WalletTiles";
  *
  * Everything that used to sit under it moved behind a tile rather than being
  * dropped: the balance, sparkline and transaction list are on /finance/transacoes,
- * the category breakdown on /finance/despesas. Keeping them reachable matters —
+ * the category breakdown on /finance/despesas. Keeping them reachable matters -
  * the add-transaction sheet lives with the list, so deleting the section would
  * have left no way to record anything.
  */

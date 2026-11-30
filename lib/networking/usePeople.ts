@@ -216,7 +216,7 @@ export function usePeople() {
         )
       );
       // Skip the API call for optimistic-only entries on persons that haven't
-      // been confirmed yet — they'll be re-created when their parent settles.
+      // been confirmed yet - they'll be re-created when their parent settles.
       if (id.startsWith("temp_")) return;
 
       void (async () => {

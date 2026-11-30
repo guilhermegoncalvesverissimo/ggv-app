@@ -6,7 +6,7 @@ export default function ProjectsPage() {
     <div className="space-y-4 pt-1">
       <SectionTitle>Projetos</SectionTitle>
       <p className="-mt-2 text-sm text-ink/60">
-        Portfolio do que estás a fazer — toca num projeto para editar.
+        Portfolio do que estás a fazer - toca num projeto para editar.
       </p>
 
       <ProjectsBoard />

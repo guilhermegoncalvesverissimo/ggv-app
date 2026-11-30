@@ -6,7 +6,7 @@ export default function RestaurantesPage() {
     <div className="space-y-4 pt-1">
       <SectionTitle>Restaurantes</SectionTitle>
       <p className="-mt-2 text-sm text-ink/60">
-        Os spots do Gastropiço — toca num ponto para ver a opinião.
+        Os spots do Gastropiço - toca num ponto para ver a opinião.
       </p>
 
       <RestaurantesView />
