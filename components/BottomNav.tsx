@@ -84,6 +84,33 @@ export function BottomNav() {
     ({ href }) => under(pathname, href) || (pathname === "/" && href === "/noticias")
   );
 
+  /* ---- Shrink on scroll (Instagram / iOS 26 style) ----------------------
+   * Scrolling the page down zooms the bar out (towards its bottom edge); any
+   * scroll up, reaching the top, a page change or touching the bar brings
+   * it back. Driven by the page's scroll box (<main class="app-scroll">). */
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const scroller = document.querySelector<HTMLElement>("main.app-scroll");
+    if (!scroller) return;
+    let last = scroller.scrollTop;
+    const onScroll = () => {
+      const y = scroller.scrollTop;
+      const dy = y - last;
+      if (y < 24) setCompact(false);
+      else if (dy > 6) setCompact(true);
+      else if (dy < -6) setCompact(false);
+      if (Math.abs(dy) > 6 || y < 24) last = y;
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, []);
+  // New page: full size again (adjusted during render, not in an effect).
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setCompact(false);
+  }
+
   /* ---- Drag the white "cursor" across the tabs -------------------------
    * Press anywhere on the tabs and slide: the white circle follows the
    * finger, the icon under it lights up, and letting go opens that tab. A
@@ -98,14 +125,22 @@ export function BottomNav() {
   const [dragAt, setDragAt] = useState<{ x: number; i: number; live: boolean } | null>(null);
   const [rest, setRest] = useState<number | null>(null); // circle centre at the active tab
 
+  // Screen px → the pill's own px. While the bar is shrunk (compact) the
+  // screen rects are scaled but the circle moves in unscaled pixels.
+  const unscale = () => {
+    const el = pill.current;
+    const w = el?.getBoundingClientRect().width;
+    return el && w ? el.offsetWidth / w : 1;
+  };
   const centres = () => {
     const box = pill.current?.getBoundingClientRect();
+    const k = unscale();
     // Only this bar's tabs: after switching main ⇄ Lazer the ref array still
     // holds the other bar's extra (now detached) links, which measured as
     // off-screen and dragged the circle out of the pill.
     return tabEls.current.slice(0, tabs.length).map((el) => {
       const r = el?.getBoundingClientRect();
-      return box && r ? r.left - box.left + r.width / 2 : 0;
+      return box && r ? (r.left - box.left + r.width / 2) * k : 0;
     });
   };
   const nearest = (x: number) => {
@@ -132,9 +167,11 @@ export function BottomNav() {
   }, [activeIndex, lazer]);
 
 
-  const toLocal = (clientX: number) => clientX - (pill.current?.getBoundingClientRect().left ?? 0);
+  const toLocal = (clientX: number) =>
+    (clientX - (pill.current?.getBoundingClientRect().left ?? 0)) * unscale();
 
   const onPointerDown = (e: React.PointerEvent) => {
+    setCompact(false);
     if (e.button !== 0 || !(e.target as HTMLElement).closest("[data-tab]")) return;
     drag.current = { startX: e.clientX, moved: false };
     suppressClick.current = false;
@@ -181,7 +218,10 @@ export function BottomNav() {
   return (
     <nav
       aria-label={lazer ? "Navegação Lazer" : "Navegação principal"}
-      className="pointer-events-none fixed inset-x-0 bottom-[var(--nav-bottom)] z-30 mx-auto flex max-w-[480px] justify-center px-5"
+      className="pointer-events-none fixed inset-x-0 bottom-[var(--nav-bottom)] z-30 mx-auto flex max-w-[480px] origin-bottom justify-center px-5 transition-transform duration-[450ms] ease-[cubic-bezier(.2,.8,.2,1)]"
+      // Zoom out towards the bottom edge, like iOS 26 tab bars. No extra
+      // sinking: the bar already sits low and would get cut off.
+      style={{ transform: compact ? "scale(0.78)" : "none" }}
     >
       <div
         // Remount on mode change so the swap plays the enter animation.
