@@ -238,13 +238,13 @@ export function BottomNav() {
             suppressClick.current = false;
           }
         }}
-        className="bottom-nav-pill nav-swap pointer-events-auto relative flex touch-none select-none items-center gap-1 rounded-full bg-elevated/95 p-1.5 shadow-[0_6px_16px_-8px_rgba(15,12,41,0.35)] dark:shadow-[0_18px_40px_-12px_rgba(15,12,41,0.55)] ring-1 ring-white/10 backdrop-blur transition-[transform,opacity] duration-200"
+        className="bottom-nav-pill nav-swap pointer-events-auto relative flex touch-none select-none items-center gap-0 rounded-full bg-elevated/95 p-1 shadow-[0_6px_16px_-8px_rgba(15,12,41,0.35)] dark:shadow-[0_18px_40px_-12px_rgba(15,12,41,0.55)] ring-1 ring-white/10 backdrop-blur transition-[transform,opacity] duration-200"
       >
         {circleX !== null && (
           <span
             aria-hidden
             className={cn(
-              "pointer-events-none absolute left-0 top-1/2 h-11 w-11 rounded-full bg-white",
+              "pointer-events-none absolute left-0 top-1/2 h-[54px] w-[54px] rounded-full bg-white",
               dragging
                 ? "shadow-[0_6px_18px_-6px_rgba(0,0,0,0.5)]"
                 : "transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)]"
@@ -253,7 +253,7 @@ export function BottomNav() {
             // separate `scale` property (Tailwind's scale-110) the browser
             // scales the translate too, so the circle drifted ahead of the
             // finger and overshot the pill at the ends.
-            style={{ transform: `translate(${circleX - 22}px, -50%) scale(${dragging ? 1.1 : 1})` }}
+            style={{ transform: `translate(${circleX - 27}px, -50%) scale(${dragging ? 1.1 : 1})` }}
           />
         )}
         {lazer && (
@@ -262,9 +262,9 @@ export function BottomNav() {
               href="/noticias"
               onClick={goTo(LAST_MAIN, "/noticias")}
               aria-label="Voltar ao menu principal"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-white/65 transition hover:text-white"
+              className="flex h-[54px] w-[54px] items-center justify-center rounded-full text-white/65 transition hover:text-white"
             >
-              <ChevronLeft className="h-5 w-5" strokeWidth={2.25} />
+              <ChevronLeft className="h-6 w-6" strokeWidth={2} />
             </Link>
             <span aria-hidden className="mx-0.5 h-6 w-px bg-white/15" />
           </>
@@ -285,14 +285,14 @@ export function BottomNav() {
               aria-label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative z-10 flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150",
+                "relative z-10 flex h-[54px] w-[54px] items-center justify-center rounded-full transition-colors duration-150",
                 // The circle under the lit tab is always white in both themes,
                 // so its icon must always be dark - `text-ink` would invert to
                 // white in dark mode and vanish.
                 i === lit ? "text-[#0e0e10]" : "text-white/65 hover:text-white"
               )}
             >
-              <Icon className="h-5 w-5" strokeWidth={2.25} />
+              <Icon className="h-6 w-6" strokeWidth={2} />
             </Link>
           );
         })}

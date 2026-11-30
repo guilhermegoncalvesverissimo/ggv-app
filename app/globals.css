@@ -88,12 +88,13 @@ body {
   transition: background-color 200ms ease;
 }
 
-/* Gap between the floating nav pill and the bottom of the screen. Sits
- * 1.5rem into the home-indicator inset (iOS leaves plenty of room there),
- * never closer than 0.5rem to the edge. The FABs and the chat input are
+/* Gap between the floating nav pill and the bottom of the screen, matching
+ * iOS 26 floating tab bars (Instagram): a 62px pill whose bottom edge sits
+ * 21px above the screen edge on iPhones with a home indicator (34px inset),
+ * leaving a clear gap above the swipe bar. The FABs and the chat input are
  * positioned from this too, so they move with the nav. */
 :root {
-  --nav-bottom: max(calc(env(safe-area-inset-bottom) - 1.5rem), 0.5rem);
+  --nav-bottom: max(calc(env(safe-area-inset-bottom) - 13px), 0.75rem);
 }
 
 /* Disable native pull-to-refresh inside the installed PWA shell */
