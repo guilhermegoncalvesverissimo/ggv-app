@@ -166,3 +166,16 @@ body[data-sheet-open="true"] .bottom-nav-pill {
 .nav-swap {
   animation: navSwap 220ms ease-out;
 }
+
+/* Dark mode: "selected" and primary surfaces (bg-elevated + white text) were
+ * #2a2a32 on #18181d cards — a selected chip, the active status, the primary
+ * button and checked circles barely stood out. In dark they invert to a light
+ * fill with dark text, like iOS. */
+.dark .bg-elevated.text-white,
+.dark .bg-elevated.text-on-elevated {
+  background-color: #f5f5f7;
+  color: #0e0e10;
+}
+.dark .border-elevated {
+  border-color: #f5f5f7;
+}

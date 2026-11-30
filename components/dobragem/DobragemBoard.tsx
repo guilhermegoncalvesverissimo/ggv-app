@@ -159,7 +159,7 @@ export function DobragemBoard() {
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-ink">{p.title}</span>
                   <span className="block text-xs text-muted">
-                    {duration(p.segments)} · {p.segments.length} frases
+                    {duration(p.segments)} · {p.segments.length} {p.segments.length === 1 ? "frase" : "frases"}
                   </span>
                 </span>
               </Link>

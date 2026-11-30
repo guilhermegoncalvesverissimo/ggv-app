@@ -5,7 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
 } from "react";
 
 export type Theme = "light" | "dark";
@@ -36,11 +36,29 @@ function readInitial(): Theme {
   return "light";
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Lazy initial keeps SSR + first paint in sync with the inline script in <head>.
-  const [theme, setThemeState] = useState<Theme>(readInitial);
+// Theme as an external store (localStorage + system preference). The server
+// renders "light"; reading the real value through useSyncExternalStore lets
+// React switch after hydration instead of failing it — reading localStorage
+// in a useState initializer made dark-mode users hit hydration errors.
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+function subscribe(l: () => void) {
+  listeners.add(l);
+  const mq = typeof matchMedia !== "undefined" ? matchMedia("(prefers-color-scheme: dark)") : null;
+  mq?.addEventListener?.("change", l);
+  window.addEventListener("storage", l);
+  return () => {
+    listeners.delete(l);
+    mq?.removeEventListener?.("change", l);
+    window.removeEventListener("storage", l);
+  };
+}
 
-  // Apply theme to <html> and persist.
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const theme = useSyncExternalStore<Theme>(subscribe, readInitial, () => "light");
+
+  // Apply theme to <html> (the inline script in <head> already did it before
+  // first paint; this keeps it in sync after changes).
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
@@ -48,35 +66,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", theme === "dark" ? "#0e0e10" : "#ffffff");
+  }, [theme]);
+
+  // Picking a theme stores it; without a stored choice the system decides.
+  const setTheme = useCallback((t: Theme) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
+      window.localStorage.setItem(STORAGE_KEY, t);
     } catch {
       // ignore
     }
-  }, [theme]);
-
-  // Listen for system theme changes only when the user hasn't picked manually.
-  useEffect(() => {
-    if (typeof matchMedia === "undefined") return;
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => {
-      try {
-        // Respect explicit user choice if one exists.
-        if (window.localStorage.getItem(STORAGE_KEY)) return;
-      } catch {
-        return;
-      }
-      setThemeState(mq.matches ? "dark" : "light");
-    };
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
+    notify();
   }, []);
-
-  const setTheme = useCallback((t: Theme) => setThemeState(t), []);
-  const toggle = useCallback(
-    () => setThemeState((t) => (t === "dark" ? "light" : "dark")),
-    []
-  );
+  const toggle = useCallback(() => setTheme(readInitial() === "dark" ? "light" : "dark"), [setTheme]);
 
   return (
     <ThemeContext.Provider value={{ theme, toggle, setTheme }}>

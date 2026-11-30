@@ -113,14 +113,14 @@ function BudgetRow({
   onSave: (cents: number) => void;
 }) {
   const [draft, setDraft] = useState(
-    budgetCents > 0 ? (budgetCents / 100).toFixed(2) : ""
+    budgetCents > 0 ? (budgetCents / 100).toFixed(2).replace(".", ",") : ""
   );
 
   const commit = () => {
     const cents = parseAmountToCents(draft);
     const next = Number.isFinite(cents) && cents > 0 ? cents : 0;
     if (next !== budgetCents) onSave(next);
-    setDraft(next > 0 ? (next / 100).toFixed(2) : "");
+    setDraft(next > 0 ? (next / 100).toFixed(2).replace(".", ",") : "");
   };
 
   const has = budgetCents > 0;

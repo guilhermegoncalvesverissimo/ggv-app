@@ -111,7 +111,8 @@ export function EventFormSheet({
                 onClick={() => setColor(c)}
                 aria-label={`Cor ${c}`}
                 className={`relative h-8 w-8 rounded-full transition active:scale-95 ${color === c ? "ring-2 ring-ink ring-offset-2" : ""}`}
-                style={{ background: c }}
+                // Inset outline: the black swatch vanished on dark backgrounds.
+                style={{ background: c, boxShadow: "inset 0 0 0 1px rgba(127,127,127,0.4)" }}
               >
                 {color === c && <Check className="absolute inset-0 m-auto h-4 w-4 text-white" />}
               </button>

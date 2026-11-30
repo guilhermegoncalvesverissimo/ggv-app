@@ -77,7 +77,7 @@ export function AddTransactionSheet({
     if (editing) {
       // Prefill from the transaction being edited.
       setType(editing.type);
-      setAmount((editing.amountCents / 100).toFixed(2));
+      setAmount((editing.amountCents / 100).toFixed(2).replace(".", ","));
       setCategory(editing.category);
       setNote(editing.note ?? "");
       setDate(editing.date);

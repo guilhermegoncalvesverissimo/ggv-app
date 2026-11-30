@@ -49,7 +49,7 @@ export function SplitTransactionSheet({
     setLastKey(formKey);
     if (tx) {
       setParts([
-        { key: 0, amount: (tx.amountCents / 100).toFixed(2), category: tx.category, note: "" },
+        { key: 0, amount: (tx.amountCents / 100).toFixed(2).replace(".", ","), category: tx.category, note: "" },
         { key: 1, amount: "", category: tx.category, note: "" },
       ]);
       setNextKey(2);

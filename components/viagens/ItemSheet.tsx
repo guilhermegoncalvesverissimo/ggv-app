@@ -59,7 +59,7 @@ export function ItemSheet({
       setPlace(item?.place ?? "");
       setLink(item?.link ?? "");
       setNotes(item?.notes ?? "");
-      setCost(item?.costCents != null ? String(item.costCents / 100) : "");
+      setCost(item?.costCents != null ? String(item.costCents / 100).replace(".", ",") : "");
     }
   }
 

@@ -77,7 +77,7 @@ export function CampaignSheet({
       setName(editing.name);
       setUrl(editing.url ?? "");
       setTarget(
-        editing.targetCents > 0 ? (editing.targetCents / 100).toFixed(2) : ""
+        editing.targetCents > 0 ? (editing.targetCents / 100).toFixed(2).replace(".", ",") : ""
       );
       setSteps(editing.steps);
     } else {

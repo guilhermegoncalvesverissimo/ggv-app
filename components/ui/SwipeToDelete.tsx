@@ -139,6 +139,9 @@ export function SwipeToDelete({
         onClick={triggerDelete}
         aria-label={actionLabel}
         tabIndex={isOpen ? 0 : -1}
+        // Only there while the row is pulled aside: rows with a transparent or
+        // translucent background otherwise showed the red button through them.
+        style={{ visibility: translate < -0.5 ? "visible" : "hidden" }}
         className="absolute inset-y-0 right-0 flex w-[120px] items-center justify-center gap-1.5 bg-danger text-sm font-medium text-white"
       >
         <Trash2 className="h-4 w-4" /> {actionLabel}

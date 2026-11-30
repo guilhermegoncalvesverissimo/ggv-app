@@ -164,10 +164,13 @@ function NewsCard({ post }: { post: NewsPost }) {
       <header className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
           {post.author && (
-            <span className="font-medium text-ink/80">{post.author}</span>
+            <>
+              {/* Long handles shrink with an ellipsis; the date always shows. */}
+              <span className="min-w-0 truncate font-medium text-ink/80">{post.author}</span>
+              <span>·</span>
+            </>
           )}
-          <span>·</span>
-          <time dateTime={post.postedAt}>
+          <time className="shrink-0" dateTime={post.postedAt}>
             {dayMonthFmt.format(new Date(post.postedAt))}
           </time>
         </div>
