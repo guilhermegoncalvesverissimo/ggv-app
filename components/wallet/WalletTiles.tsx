@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCashHunters } from "@/lib/cashhunters/useCashHunters";
+import { useSubscriptions } from "@/lib/subscriptions/useSubscriptions";
+import { monthlyCents } from "@/lib/subscriptions/types";
 import { formatCents } from "@/lib/wallet/format";
 import { periodLabel, type Period } from "@/lib/wallet/period";
 
@@ -66,6 +68,8 @@ export function WalletTiles({
   period: Period;
 }) {
   const { campaigns, hydrated } = useCashHunters();
+  const { subs } = useSubscriptions();
+  const subsMonth = subs.reduce((s, x) => s + monthlyCents(x), 0);
 
   const active = campaigns.filter(
     (c) => c.steps.length === 0 || !c.steps.every((s) => s.done)
@@ -116,19 +120,22 @@ export function WalletTiles({
       {/* Row 2 */}
       <div className="flex gap-3">
         <Tile
-          href="/finance/salario"
+          href="/finance/subscricoes"
           bg={LIME_SOFT}
           fg={INK}
           className="justify-between"
         >
-          <div className="text-3xl font-bold leading-none tracking-tight">
-            Salário
-          </div>
           <div>
-            <span className="inline-flex whitespace-nowrap rounded-full bg-black/10 px-2.5 py-1 text-[11px] font-bold">
-              Em desenvolvimento
-            </span>
+            <div className="text-3xl font-bold leading-none tracking-tight tabular-nums">
+              {subs.length}
+            </div>
+            {subs.length > 0 && (
+              <div className="mt-1.5 text-xs font-bold tabular-nums opacity-70">
+                {formatCents(subsMonth)}/mês
+              </div>
+            )}
           </div>
+          <div className="text-sm font-bold">Subscrições</div>
         </Tile>
 
         <Tile
