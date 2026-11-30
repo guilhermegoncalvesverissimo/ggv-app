@@ -131,7 +131,7 @@ export function ItemSheet({
             <DateTimeInput type="date" value={date} min={minDate} max={maxDate} onChange={setDate} hint="Escolher" />
           </Field>
           <Field label="Hora">
-            <DateTimeInput type="time" value={time} onChange={setTime} hint="--:--" />
+            <DateTimeInput type="time" value={time} onChange={setTime} hint="00:00" />
           </Field>
         </div>
 
