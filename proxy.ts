@@ -51,6 +51,6 @@ export const config = {
      *   login          - the login page itself
      *   \.well-known   - RFC 9728 metadata
      */
-    "/((?!api/news|api/mcp|api/auth|api/hooks|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.json|login|\\.well-known).*)",
+    "/((?!api/news|api/mcp|api/auth|api/hooks|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.json|login|privacidade|termos|\\.well-known).*)",
   ],
 };
