@@ -42,6 +42,7 @@ export const config = {
      *   api/mcp        - public MCP server (claude.ai connector)
      *   api/auth       - login / logout
      *   api/hooks      - webhooks with their own bearer auth (Apple Pay)
+ *   api/banco/callback - bank consent return, proven by a signed state
      *   _next/static   - Next.js static chunks
      *   _next/image    - Next.js optimized images
      *   favicon\.ico   - old favicon (in case)
@@ -51,6 +52,6 @@ export const config = {
      *   login          - the login page itself
      *   \.well-known   - RFC 9728 metadata
      */
-    "/((?!api/news|api/mcp|api/auth|api/hooks|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.json|login|privacidade|termos|\\.well-known).*)",
+    "/((?!api/news|api/mcp|api/auth|api/hooks|api/banco/callback|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|manifest\\.json|login|privacidade|termos|\\.well-known).*)",
   ],
 };
