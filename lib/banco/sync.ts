@@ -80,9 +80,20 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
   }
   if (!incoming.length) return { added: 0, matched: 0 };
 
+  // Same movement can show up twice across pages; keep the first.
+  const seen = new Set<string>();
+  incoming.splice(0, incoming.length, ...incoming.filter((i) => !seen.has(i.ext) && seen.add(i.ext)));
+
   const exts = incoming.map((i) => i.ext);
-  const { data: known } = await sb.from("ggv_transactions").select("external_id").in("external_id", exts);
-  const have = new Set((known ?? []).map((k) => k.external_id as string));
+  const have = new Set<string>();
+  for (let i = 0; i < exts.length; i += 100) {
+    const { data: known, error } = await sb
+      .from("ggv_transactions")
+      .select("external_id")
+      .in("external_id", exts.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+    for (const k of known ?? []) have.add(k.external_id as string);
+  }
   const fresh = incoming.filter((i) => !have.has(i.ext));
   if (!fresh.length) return { added: 0, matched: 0 };
 
@@ -121,9 +132,16 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
       external_id: f.ext,
     });
   }
+  // The unique index on external_id is partial, which ON CONFLICT can't use,
+  // so plain inserts. A clash (two syncs at once) only means "already there".
   if (inserts.length) {
-    const { error } = await sb.from("ggv_transactions").upsert(inserts, { onConflict: "external_id", ignoreDuplicates: true });
-    if (error) throw new Error(error.message);
+    const { error } = await sb.from("ggv_transactions").insert(inserts);
+    if (error?.code === "23505") {
+      for (const row of inserts) {
+        const { error: e } = await sb.from("ggv_transactions").insert(row);
+        if (e && e.code !== "23505") throw new Error(e.message);
+      }
+    } else if (error) throw new Error(error.message);
   }
   return { added: inserts.length, matched };
 }
