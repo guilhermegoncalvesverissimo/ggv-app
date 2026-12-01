@@ -89,6 +89,8 @@ export function ApplePaySheet({ open, onClose }: { open: boolean; onClose: () =>
           </Step>
         </ol>
 
+        <HookLog open={open} />
+
         <p className="px-1 text-xs text-muted">
           A despesa vai para a conta da Wallet com o mesmo nome do cartão (ex.: uma
           conta chamada “Revolut”); se nenhuma corresponder, vai para a primeira conta.
@@ -146,6 +148,62 @@ function CopyRow({ label, value, secret }: { label: string; value?: string; secr
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
         {copied ? "Copiado" : "Copiar"}
       </button>
+    </div>
+  );
+}
+
+type LogEntry = { at: string; status: number; message: string | null; body: string | null };
+
+/** What the shortcut actually sent lately, and what the app answered. */
+function HookLog({ open }: { open: boolean }) {
+  const [entries, setEntries] = useState<LogEntry[] | null>(null);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch("/api/wallet/apple-pay/log", { credentials: "same-origin", cache: "no-store" })
+      .then((r) => r.json() as Promise<{ entries?: LogEntry[]; missing?: boolean }>)
+      .then((j) => {
+        if (cancelled) return;
+        setEntries(j.entries ?? []);
+        setMissing(!!j.missing);
+      })
+      .catch(() => !cancelled && setEntries([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  return (
+    <div className="space-y-2">
+      <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted">Últimos pedidos do atalho</p>
+      {missing ? (
+        <p className="px-1 text-xs text-muted">Falta criar o registo na base de dados (supabase/0018_hook_log.sql).</p>
+      ) : entries === null ? (
+        <p className="px-1 text-xs text-muted">A carregar…</p>
+      ) : entries.length === 0 ? (
+        <p className="rounded-2xl bg-canvas-soft/50 p-3 text-xs text-muted">
+          Ainda nenhum pedido chegou. Se pagaste com o iPhone e não aparece nada aqui, a automação não está a
+          correr (confirma &ldquo;Executar imediatamente&rdquo; na app Atalhos).
+        </p>
+      ) : (
+        <ul className="divide-y divide-card-border rounded-2xl bg-canvas-soft/50 px-3">
+          {entries.map((e, i) => (
+            <li key={i} className="py-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className={e.status < 300 ? "font-medium text-success" : "font-medium text-danger"}>
+                  {e.message ?? e.status}
+                </span>
+                <span className="shrink-0 text-muted">
+                  {new Date(e.at).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+              {e.body && <p className="mt-0.5 break-all font-mono text-[10px] text-muted">{e.body}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

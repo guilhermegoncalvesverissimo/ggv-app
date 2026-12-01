@@ -42,17 +42,55 @@ async function readBody(req: Request): Promise<Record<string, unknown>> {
   }
 }
 
-const str = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+const str = (v: unknown): string =>
+  typeof v === "string"
+    ? v.trim()
+    : typeof v === "number"
+      ? String(v)
+      : Array.isArray(v)
+        ? str(v[0])
+        : v && typeof v === "object"
+          ? // Shortcuts sometimes sends a rich value as a dictionary: take its first text.
+            str(Object.values(v as Record<string, unknown>).find((x) => typeof x === "string" || typeof x === "number"))
+          : "";
 
+/**
+ * Every call is logged (status, reply, what the Shortcut sent) to
+ * ggv_hook_log, shown in the app's Apple Pay sheet: a real payment can't be
+ * replayed, so this is how we see why one didn't register. Best effort.
+ */
 export async function POST(req: Request) {
+  const raw = await req.text();
+  const res = await handle(req, raw);
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const message = await res.clone().text();
+    const authorised = res.status !== 401;
+    await sb
+      .from("ggv_hook_log")
+      .insert({
+        status: res.status,
+        message,
+        // Never store what an unauthorised caller sent.
+        body: authorised ? `${req.headers.get("content-type") ?? ""} | ${raw}`.slice(0, 2000) : null,
+      })
+      .then(
+        () => {},
+        () => {}
+      );
+  }
+  return res;
+}
+
+async function handle(req: Request, raw: string): Promise<Response> {
   if (!checkApplePayToken(req.headers.get("authorization"))) {
     return text("Código do atalho inválido.", 401);
   }
   const sb = getSupabaseAdmin();
   if (!sb) return text("Base de dados não configurada.", 503);
 
-  const body = await readBody(req);
-  const cents = parseAmount(body.amount);
+  const body = await readBody(new Request(req.url, { method: "POST", headers: req.headers, body: raw }));
+  const cents = parseAmount(str(body.amount) || body.amount);
   if (cents === null || cents === 0) return text("Montante em falta ou inválido.", 400);
   const merchant = str(body.merchant) || "Apple Pay";
   const card = str(body.card).toLowerCase();
