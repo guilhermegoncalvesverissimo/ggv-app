@@ -172,6 +172,17 @@ export function useWallet() {
     };
   }, []);
 
+  // Pull fresh bank movements (throttled server side) and show them if any.
+  useEffect(() => {
+    if (!hydrated) return;
+    fetch("/api/banco/sync?auto=1", { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { added?: number } | null) => {
+        if (j?.added) void refetch();
+      })
+      .catch(() => {});
+  }, [hydrated, refetch]);
+
   const scheduleReconcile = useCallback(() => {
     if (reconcileScheduled.current) return;
     reconcileScheduled.current = true;

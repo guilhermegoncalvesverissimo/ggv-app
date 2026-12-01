@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/hooks/banco-sync", "schedule": "17 6 * * *" }]
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileUp, Plus, TrendingDown, Zap } from "lucide-react";
+import Link from "next/link";
+import { FileUp, Landmark, Plus, TrendingDown, Zap } from "lucide-react";
 import { useWallet } from "@/lib/wallet/useWallet";
 import { formatCents } from "@/lib/wallet/format";
 import {
@@ -91,6 +92,21 @@ export function ExpensesBoard() {
       />
 
       <EventsSection events={events} transactions={transactions} onAdd={addEvent} />
+
+      <Link
+        href="/finance/banco"
+        className="card flex w-full items-center gap-3 p-4 text-left transition active:scale-[0.99]"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-canvas-soft/60">
+          <Landmark className="h-5 w-5 text-ink" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-ink">Ligação ao banco</span>
+          <span className="block text-xs text-muted">
+            MB WAY, cartão e transferências entram sozinhos todos os dias
+          </span>
+        </span>
+      </Link>
 
       <button
         type="button"
