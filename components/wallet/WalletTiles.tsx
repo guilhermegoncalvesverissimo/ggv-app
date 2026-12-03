@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useCashHunters } from "@/lib/cashhunters/useCashHunters";
 import { useSubscriptions } from "@/lib/subscriptions/useSubscriptions";
+import { useIncome } from "@/lib/income/useIncome";
 import { monthlyCents } from "@/lib/subscriptions/types";
 import { formatCents } from "@/lib/wallet/format";
-import { periodLabel, type Period } from "@/lib/wallet/period";
 
 /**
  * Bento grid at the top of the wallet, in the Go & Grow style.
  *
- *   row 1 ─ wide title card + narrow stat card   (2.15 : 1, measured off the print)
+ *   row 1 ─ wide Salário card + narrow stat card   (2.15 : 1, measured off the print)
  *   row 2 ─ two equal stat cards
  *   row 3 ─ two equal stat cards
  *
@@ -60,16 +60,16 @@ export function WalletTiles({
   expenseCents,
   budgetCount,
   txCount,
-  period,
 }: {
   expenseCents: number;
   budgetCount: number;
   txCount: number;
-  period: Period;
 }) {
   const { campaigns, hydrated } = useCashHunters();
   const { subs } = useSubscriptions();
   const subsMonth = subs.reduce((s, x) => s + monthlyCents(x), 0);
+  const { sources, hydrated: incomeHydrated } = useIncome();
+  const incomeMonth = sources.reduce((s, x) => s + monthlyCents(x), 0);
 
   const active = campaigns.filter(
     (c) => c.steps.length === 0 || !c.steps.every((s) => s.done)
@@ -79,19 +79,25 @@ export function WalletTiles({
     <div className="flex flex-col gap-3">
       {/* Row 1 - wide title card + narrow stat card */}
       <div className="flex gap-3">
-        <div
-          style={{ backgroundColor: LIME, color: INK }}
-          className={`flex min-w-0 flex-[2.15] flex-col justify-center rounded-[1.75rem] p-5 ${H}`}
+        <Tile
+          href="/finance/salario"
+          bg={LIME}
+          fg={INK}
+          grow="flex-[2.15]"
+          className="justify-between"
         >
-          <div className="text-[1.75rem] font-bold leading-[1.05] tracking-tight">
-            A minha
-            <br />
-            Wallet
+          <div className="text-[1.75rem] font-bold leading-[1.05] tracking-tight">Salário</div>
+          <div>
+            <div className="text-3xl font-bold leading-none tracking-tight tabular-nums">
+              {incomeHydrated ? formatCents(incomeMonth) : "-"}
+            </div>
+            <div className="mt-1.5 text-xs font-bold opacity-70">
+              {sources.length === 0
+                ? "Adiciona os teus rendimentos"
+                : `por mês · ${sources.length} ${sources.length === 1 ? "fonte" : "fontes"}`}
+            </div>
           </div>
-          <div className="mt-2 text-sm font-bold opacity-70">
-            {periodLabel(period)}
-          </div>
-        </div>
+        </Tile>
 
         {/* CashHunters - centred, like the "9" card in the reference. */}
         <Tile

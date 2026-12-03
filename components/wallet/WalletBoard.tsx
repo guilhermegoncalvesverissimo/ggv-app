@@ -32,7 +32,6 @@ export function WalletBoard() {
       expenseCents={hydrated ? expense : 0}
       budgetCount={budgets.length}
       txCount={transactions.length}
-      period={period}
     />
   );
 }
