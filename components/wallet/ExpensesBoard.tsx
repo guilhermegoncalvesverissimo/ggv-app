@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FileUp, Landmark, Plus, TrendingDown, Zap } from "lucide-react";
+import { FileUp, Landmark, Plus, Scale, TrendingDown, TrendingUp, Zap } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useWallet } from "@/lib/wallet/useWallet";
 import { formatCents } from "@/lib/wallet/format";
 import {
@@ -48,16 +49,17 @@ export function ExpensesBoard() {
     [transactions, period]
   );
 
-  const total = useMemo(
-    () =>
-      filtered.reduce(
-        (sum, t) => (t.type === "expense" ? sum + t.amountCents : sum),
-        0
-      ),
-    [filtered]
-  );
-
-  const count = filtered.filter((t) => t.type === "expense").length;
+  // Net result of the period: what came in minus what went out.
+  const { income, expense } = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const t of filtered) {
+      if (t.type === "income") income += t.amountCents;
+      else expense += t.amountCents;
+    }
+    return { income, expense };
+  }, [filtered]);
+  const net = income - expense;
 
   if (!hydrated) {
     return (
@@ -73,17 +75,28 @@ export function ExpensesBoard() {
 
       <section className="card p-6">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted">
-          <TrendingDown className="h-4 w-4" />
-          Total gasto · {periodLabel(period)}
+          <Scale className="h-4 w-4" />
+          Total · {periodLabel(period)}
         </div>
-        <div className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
-          {formatCents(total)}
+        <div
+          className={cn(
+            "mt-2 text-4xl font-semibold tracking-tight tabular-nums",
+            net > 0 ? "text-[#4f9a1f]" : net < 0 ? "text-danger" : "text-ink"
+          )}
+        >
+          {net > 0 ? "+" : net < 0 ? "-" : ""}
+          {formatCents(Math.abs(net))}
         </div>
-        <p className="mt-1 text-sm text-muted">
-          {count === 0
-            ? "Sem despesas neste período."
-            : `${count} ${count === 1 ? "despesa" : "despesas"}`}
-        </p>
+        <div className="mt-3 flex gap-4 text-sm">
+          <span className="flex items-center gap-1.5 text-muted">
+            <TrendingUp className="h-4 w-4 text-[#4f9a1f]" />
+            <span className="tabular-nums text-ink">{formatCents(income)}</span> entradas
+          </span>
+          <span className="flex items-center gap-1.5 text-muted">
+            <TrendingDown className="h-4 w-4 text-danger" />
+            <span className="tabular-nums text-ink">{formatCents(expense)}</span> saídas
+          </span>
+        </div>
       </section>
 
       <CategoriesOverview
