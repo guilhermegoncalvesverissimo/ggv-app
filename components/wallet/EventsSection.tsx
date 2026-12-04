@@ -8,16 +8,19 @@ import { formatCents } from "@/lib/wallet/format";
 import { eventRange, eventTotals } from "@/lib/wallet/eventStats";
 import type { EventInput } from "@/lib/wallet/events";
 import type { Transaction, WalletEvent } from "@/lib/wallet/types";
+import { type Period, periodLabel, periodRange } from "@/lib/wallet/period";
 import { EventFormSheet } from "./EventFormSheet";
 
 /** "Eventos" card on Despesas: each event with what it cost. */
 export function EventsSection({
   events,
   transactions,
+  period,
   onAdd,
 }: {
   events: WalletEvent[];
   transactions: Transaction[];
+  period: Period;
   onAdd: (input: EventInput, onCreated?: (e: WalletEvent) => void) => void;
 }) {
   const router = useRouter();
@@ -28,6 +31,26 @@ export function EventsSection({
     for (const t of transactions) if (t.eventId) m.set(t.eventId, [...(m.get(t.eventId) ?? []), t]);
     return m;
   }, [transactions]);
+
+  // Events that touch the selected period: by their dates, else by their
+  // movements, else (still empty) by when they were created.
+  const visible = useMemo(() => {
+    const r = periodRange(period);
+    if (!r) return events;
+    const inside = (from: string, to: string) => from <= r.toIso && to >= r.fromIso;
+    return events.filter((e) => {
+      if (e.startDate || e.endDate) {
+        const from = (e.startDate ?? e.endDate)!.slice(0, 10);
+        const to = (e.endDate ?? e.startDate)!.slice(0, 10);
+        return inside(from, to);
+      }
+      const txs = totals.get(e.id) ?? [];
+      if (txs.length) return txs.some((t) => inside(t.date, t.date));
+      const d = new Date(e.createdAt);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return inside(iso, iso);
+    });
+  }, [events, totals, period]);
 
   return (
     <section className="card p-5">
@@ -42,14 +65,16 @@ export function EventsSection({
         </button>
       </div>
 
-      {events.length === 0 ? (
+      {events.length > 0 && visible.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Sem eventos em {periodLabel(period).toLowerCase()}.</p>
+      ) : events.length === 0 ? (
         <p className="mt-2 text-sm text-muted">
           Agrupa despesas de um fim de semana fora, um casamento ou umas férias para
           saberes quanto custou no total.
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-card-border">
-          {events.map((e) => {
+          {visible.map((e) => {
             const t = eventTotals(totals.get(e.id) ?? []);
             const range = eventRange(e.startDate, e.endDate);
             const pending = e.id.startsWith("temp_");

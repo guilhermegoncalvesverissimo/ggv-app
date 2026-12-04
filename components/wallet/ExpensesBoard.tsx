@@ -104,7 +104,7 @@ export function ExpensesBoard() {
         onEditTransaction={setEditingTx}
       />
 
-      <EventsSection events={events} transactions={transactions} onAdd={addEvent} />
+      <EventsSection events={events} transactions={transactions} period={period} onAdd={addEvent} />
 
       <Link
         href="/finance/banco"
