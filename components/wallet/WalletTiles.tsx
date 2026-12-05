@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCashHunters } from "@/lib/cashhunters/useCashHunters";
 import { useSubscriptions } from "@/lib/subscriptions/useSubscriptions";
 import { useIncome } from "@/lib/income/useIncome";
+import { useLoans, usePrices } from "@/lib/loans/useLoans";
+import { analyse, fmtEur, fmtPct, ltvTone } from "@/lib/loans/types";
 import { monthlyCents } from "@/lib/subscriptions/types";
 import { formatCents } from "@/lib/wallet/format";
 
@@ -70,6 +72,11 @@ export function WalletTiles({
   const subsMonth = subs.reduce((s, x) => s + monthlyCents(x), 0);
   const { sources, hydrated: incomeHydrated } = useIncome();
   const incomeMonth = sources.reduce((s, x) => s + monthlyCents(x), 0);
+  const { loans } = useLoans();
+  const prices = usePrices();
+  const loan = loans[0];
+  const loanStats = loan ? analyse(loan, prices) : null;
+  const loanTone = loan && loanStats ? ltvTone(loanStats.ltv, loan) : null;
 
   const active = campaigns.filter(
     (c) => c.steps.length === 0 || !c.steps.every((s) => s.done)
@@ -181,6 +188,36 @@ export function WalletTiles({
             {budgetCount}
           </div>
           <div className="text-sm font-bold">Orçamentos</div>
+        </Tile>
+      </div>
+
+      {/* Row 4 - crypto-backed loan */}
+      <div className="flex gap-3">
+        <Tile href="/finance/emprestimo" bg={INK} fg="#ffffff" className="justify-between">
+          <div className="flex items-start justify-between gap-3">
+            <div className="text-sm font-bold">Empréstimo</div>
+            {loanStats?.ltv != null && (
+              <div
+                className="rounded-full px-2.5 py-1 text-xs font-bold tabular-nums"
+                style={{
+                  backgroundColor: loanTone === "danger" ? "#ff5a5f" : loanTone === "warn" ? "#f0a500" : LIME,
+                  color: INK,
+                }}
+              >
+                LTV {fmtPct(loanStats.ltv, 1)}
+              </div>
+            )}
+          </div>
+          {loan && loanStats ? (
+            <div>
+              <div className="text-3xl font-bold leading-none tracking-tight tabular-nums">{fmtEur(loanStats.debtEur)}</div>
+              <div className="mt-1.5 text-xs font-bold tabular-nums opacity-70">
+                em dívida · juros {fmtEur(loanStats.monthlyInterestEur)}/mês
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs font-bold opacity-70">Acompanha o empréstimo com garantia em BTC</div>
+          )}
         </Tile>
       </div>
     </div>
