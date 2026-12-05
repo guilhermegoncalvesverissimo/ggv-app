@@ -34,10 +34,22 @@ function externalId(t: EbTransaction, accountUid: string): string {
   return `eb:h:${createHash("sha256").update(key).digest("hex").slice(0, 24)}`;
 }
 
+type Incoming = { ext: string; pending: boolean; type: "income" | "expense"; cents: number; date: string; note: string };
+type PoolRow = { id: string; type: string; amount_cents: number; date: string; external_id: string | null };
+
+const DAY = 86_400_000;
+const daysApart = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / DAY;
+
 /**
- * Pulls booked transactions for every account of a link and stores the new
- * ones. A movement that's already in the Wallet without a bank id (Apple
- * Pay shortcut, manual entry, statement import), same direction and amount
+ * Pulls the movements of every account of a link and stores the new ones.
+ *
+ * Card payments sit as pending for a few days before they're booked, so both
+ * are imported. A pending one is stored with an `eb:p:` id; when it books,
+ * the booked movement takes over that row (keeping any edits), and a pending
+ * one that vanishes without booking (cancelled authorisation) is removed.
+ *
+ * A movement that's already in the Wallet without a bank id (Apple Pay
+ * shortcut, manual entry, statement import), same direction and amount
  * within 2 days, is claimed instead of duplicated.
  */
 export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ added: number; matched: number }> {
@@ -48,11 +60,9 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
       | undefined);
   if (!walletAccount) throw new Error("Cria primeiro uma conta na Wallet.");
 
-  const since = link.last_sync
-    ? new Date(new Date(link.last_sync).getTime() - 5 * 86_400_000)
-    : new Date(Date.now() - 90 * 86_400_000);
+  const since = link.last_sync ? new Date(new Date(link.last_sync).getTime() - 7 * DAY) : new Date(Date.now() - 90 * DAY);
 
-  const incoming: { ext: string; type: "income" | "expense"; cents: number; date: string; note: string }[] = [];
+  const incoming: Incoming[] = [];
   for (const acc of link.accounts) {
     let cont: string | undefined;
     for (let page = 0; page < 20; page++) {
@@ -62,12 +72,17 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
         `/accounts/${encodeURIComponent(acc.uid)}/transactions?${q}`
       );
       for (const t of j.transactions ?? []) {
-        if (t.status && t.status !== "BOOK") continue; // pending ones change id when they settle
+        const pending = t.status === "PDNG";
+        if (t.status && t.status !== "BOOK" && !pending) continue; // cancelled, info…
         const amount = Math.round(Math.abs(Number(t.transaction_amount.amount)) * 100);
-        const date = t.booking_date ?? t.value_date ?? t.transaction_date;
+        const date = pending
+          ? (t.transaction_date ?? t.value_date ?? t.booking_date)
+          : (t.booking_date ?? t.value_date ?? t.transaction_date);
         if (!amount || !date) continue;
+        const id = externalId(t, acc.uid);
         incoming.push({
-          ext: externalId(t, acc.uid),
+          ext: pending ? id.replace(/^eb:/, "eb:p:") : id,
+          pending,
           type: t.credit_debit_indicator === "DBIT" ? "expense" : "income",
           cents: amount,
           date: date.slice(0, 10),
@@ -78,13 +93,13 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
       if (!cont) break;
     }
   }
-  if (!incoming.length) return { added: 0, matched: 0 };
 
   // Same movement can show up twice across pages; keep the first.
   const seen = new Set<string>();
-  incoming.splice(0, incoming.length, ...incoming.filter((i) => !seen.has(i.ext) && seen.add(i.ext)));
+  const all = incoming.filter((i) => !seen.has(i.ext) && seen.add(i.ext));
+  const pendingNow = new Set(all.filter((i) => i.pending).map((i) => i.ext));
 
-  const exts = incoming.map((i) => i.ext);
+  const exts = all.map((i) => i.ext);
   const have = new Set<string>();
   for (let i = 0; i < exts.length; i += 100) {
     const { data: known, error } = await sb
@@ -94,44 +109,58 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
     if (error) throw new Error(error.message);
     for (const k of known ?? []) have.add(k.external_id as string);
   }
-  const fresh = incoming.filter((i) => !have.has(i.ext));
-  if (!fresh.length) return { added: 0, matched: 0 };
-
-  // Candidates to claim: rows with no bank id around these dates.
-  const dates = fresh.map((f) => f.date).sort();
-  const from = iso(new Date(new Date(dates[0]).getTime() - 2 * 86_400_000));
-  const to = iso(new Date(new Date(dates[dates.length - 1]).getTime() + 2 * 86_400_000));
-  const { data: loose } = await sb
-    .from("ggv_transactions")
-    .select("id, type, amount_cents, date")
-    .is("external_id", null)
-    .gte("date", from)
-    .lte("date", to);
-  const pool = [...(loose ?? [])] as { id: string; type: string; amount_cents: number; date: string }[];
+  // Booked first, so they can take over their pending rows.
+  const fresh = all.filter((i) => !have.has(i.ext)).sort((a, b) => Number(a.pending) - Number(b.pending));
 
   let matched = 0;
   const inserts: Record<string, unknown>[] = [];
-  for (const f of fresh) {
-    const day = new Date(f.date).getTime();
-    const i = pool.findIndex(
-      (p) => p.type === f.type && p.amount_cents === f.cents && Math.abs(new Date(p.date).getTime() - day) <= 2 * 86_400_000
-    );
-    if (i >= 0) {
-      await sb.from("ggv_transactions").update({ external_id: f.ext }).eq("id", pool[i].id);
-      pool.splice(i, 1);
-      matched++;
-      continue;
+  if (fresh.length) {
+    // Rows that may be claimed: no bank id yet, or still pending.
+    const dates = fresh.map((f) => f.date).sort();
+    const from = iso(new Date(new Date(dates[0]).getTime() - 4 * DAY));
+    const to = iso(new Date(new Date(dates[dates.length - 1]).getTime() + 4 * DAY));
+    const { data: loose, error } = await sb
+      .from("ggv_transactions")
+      .select("id, type, amount_cents, date, external_id")
+      .or('external_id.is.null,external_id.like."eb:p:*"')
+      .gte("date", from)
+      .lte("date", to);
+    if (error) throw new Error(error.message);
+    const pool = [...(loose ?? [])] as PoolRow[];
+
+    for (const f of fresh) {
+      const same = (p: PoolRow) => p.type === f.type && p.amount_cents === f.cents;
+      let i = -1;
+      if (!f.pending) {
+        // Its own pending row (same bank id), else any pending row that matches.
+        i = pool.findIndex((p) => p.external_id === f.ext.replace(/^eb:/, "eb:p:"));
+        if (i < 0)
+          i = pool.findIndex(
+            (p) => p.external_id?.startsWith("eb:p:") && !pendingNow.has(p.external_id) && same(p) && daysApart(p.date, f.date) <= 4
+          );
+      }
+      if (i < 0) i = pool.findIndex((p) => p.external_id === null && same(p) && daysApart(p.date, f.date) <= 2);
+      if (i >= 0) {
+        // Booking can shift the date; the booked one wins. Edits to note and category stay.
+        const patch: Record<string, unknown> = { external_id: f.ext };
+        if (!f.pending && pool[i].external_id?.startsWith("eb:p:")) patch.date = f.date;
+        await sb.from("ggv_transactions").update(patch).eq("id", pool[i].id);
+        pool.splice(i, 1);
+        matched++;
+        continue;
+      }
+      inserts.push({
+        account_id: walletAccount,
+        type: f.type,
+        amount_cents: f.cents,
+        category: f.type === "expense" ? guessCategory(f.note) : "other-income",
+        note: f.note,
+        date: f.date,
+        external_id: f.ext,
+      });
     }
-    inserts.push({
-      account_id: walletAccount,
-      type: f.type,
-      amount_cents: f.cents,
-      category: f.type === "expense" ? guessCategory(f.note) : "other-income",
-      note: f.note,
-      date: f.date,
-      external_id: f.ext,
-    });
   }
+
   // The unique index on external_id is partial, which ON CONFLICT can't use,
   // so plain inserts. A clash (two syncs at once) only means "already there".
   if (inserts.length) {
@@ -143,6 +172,16 @@ export async function syncLink(sb: SupabaseClient, link: LinkRow): Promise<{ add
       }
     } else if (error) throw new Error(error.message);
   }
+
+  // Pending rows in the window the bank no longer reports: cancelled.
+  const { data: stale } = await sb
+    .from("ggv_transactions")
+    .select("id, external_id")
+    .like("external_id", "eb:p:%")
+    .gte("date", iso(since));
+  const gone = (stale ?? []).filter((r) => !pendingNow.has(r.external_id as string)).map((r) => r.id as string);
+  if (gone.length) await sb.from("ggv_transactions").delete().in("id", gone);
+
   return { added: inserts.length, matched };
 }
 
