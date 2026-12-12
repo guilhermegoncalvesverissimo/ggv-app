@@ -159,8 +159,14 @@ body[data-sheet-open="true"] .bottom-nav-pill {
 
 
 
-/* Main ⇄ Lazer nav swap: the pill remounts and pops in. */
+/* Nav bar swap (and the layout editor): pops in. */
 @keyframes navSwap {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+/* Same animation under a second name: switching the name replays it without
+ * remounting the pill (see BottomNav). */
+@keyframes navSwapB {
   from { opacity: 0; transform: translateY(8px) scale(0.96); }
   to   { opacity: 1; transform: none; }
 }
