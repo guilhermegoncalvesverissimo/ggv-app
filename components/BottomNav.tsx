@@ -35,13 +35,21 @@ import { cn } from "@/lib/utils";
  *  - Scrolling down shrinks it, like iOS 26 / Instagram.
  */
 
-type Item = { id: string; href: string; name: string; label: string; icon: LucideIcon };
+type Item = {
+  id: string;
+  href: string;
+  name: string;
+  label: string;
+  icon: LucideIcon;
+  /** Shown as the GGV symbol instead of an icon: the app's home section. */
+  logo?: boolean;
+};
 
 const ITEMS: Item[] = [
   { id: "noticias", href: "/noticias", name: "Notícias", label: "Notícias", icon: Newspaper },
   { id: "networking", href: "/networking", name: "Networking", label: "Networking", icon: Users },
+  { id: "wallet", href: "/finance", name: "Wallet", label: "Wallet", icon: Wallet, logo: true },
   { id: "notas", href: "/chat", name: "Notas", label: "Notas", icon: MessageCircle },
-  { id: "wallet", href: "/finance", name: "Wallet", label: "Wallet", icon: Wallet },
   { id: "projetos", href: "/projects", name: "Projetos", label: "Projetos", icon: FolderKanban },
   { id: "restaurantes", href: "/restaurantes", name: "Restaurantes", label: "Restaurantes", icon: UtensilsCrossed },
   { id: "viagens", href: "/viagens", name: "Viagens", label: "Viagens", icon: Plane },
@@ -52,7 +60,8 @@ const IDS = ITEMS.map((i) => i.id);
 const item = (id: string) => ITEMS.find((i) => i.id === id)!;
 /** Bars shown in the editor (an empty one doesn't show in the nav). */
 const BARS = 3;
-// Factory layout: the main bar, then what used to be "Lazer".
+// Factory layout: the main bar (the Wallet, as the GGV symbol, in the middle),
+// then what used to be "Lazer".
 const FACTORY: string[][] = [IDS.slice(0, 5), IDS.slice(5), []];
 const KEY = "ggv:nav:bars";
 /** Items of a section shown at a time, next to the section's own icon (3 leaves room for the open one's name). */
@@ -124,6 +133,34 @@ function ContextFace({ c, size = 30 }: { c: NavContextItem; size?: number }) {
   );
 }
 
+/** The GGV symbol (transparent, black) on a lime disc, the Wallet's colour. */
+function GgvMark({ size = 40, ring = false }: { size?: number; ring?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-[#c6f432] shadow-[0_4px_12px_-4px_rgba(198,244,50,0.55)] transition-shadow",
+        ring && "ring-2 ring-[#c6f432] ring-offset-[3px] ring-offset-elevated"
+      )}
+      style={{ width: size, height: size }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static mark */}
+      <img
+        src="/ggv-mark.png"
+        alt=""
+        draggable={false}
+        className="pointer-events-none h-auto"
+        style={{ width: Math.round(size * 0.6) }}
+      />
+    </span>
+  );
+}
+
+function Glyph({ it, size = 24, logo = 40, ring = false }: { it: Item; size?: number; logo?: number; ring?: boolean }) {
+  if (it.logo) return <GgvMark size={logo} ring={ring} />;
+  const Icon = it.icon;
+  return <Icon className="pointer-events-none shrink-0" style={{ width: size, height: size }} strokeWidth={2} />;
+}
+
 const TAB =
   "relative z-10 flex h-[54px] min-w-[46px] shrink-0 items-center justify-center gap-1.5 rounded-full transition-colors duration-150 [-webkit-tap-highlight-color:transparent]";
 const ARROW = "relative z-10 flex h-[54px] w-[28px] shrink-0 items-center justify-center rounded-full transition-colors";
@@ -186,7 +223,7 @@ export function BottomNav() {
       : visiblePos >= 0
         ? `c${visiblePos}`
         : null
-    : active >= 0
+    : active >= 0 && !onBar[active]?.logo
       ? `i${active}`
       : null;
 
@@ -473,7 +510,6 @@ export function BottomNav() {
   // its list, each item opens itself and [›] shows the next ones.
   if (ctx && inCtx) {
     const sec = ITEMS.find((i) => i.id === ctx.section);
-    const SecIcon = sec?.icon;
     const onList = ctx.active === null;
     return shell(
       ctx.title,
@@ -487,7 +523,7 @@ export function BottomNav() {
           onClick={() => choose("list")}
           className={cn(TAB, onList && !dragAt && "min-w-0 shrink pl-2.5 pr-3", lit === "list" ? "text-[#0e0e10]" : "text-white/65")}
         >
-          {SecIcon && <SecIcon className="h-6 w-6 shrink-0" strokeWidth={2} />}
+          {sec && <Glyph it={sec} logo={34} />}
           {onList && !dragAt && <span className={NAME}>{ctx.title}</span>}
         </button>
         {visible.map((c, n) => {
@@ -533,7 +569,8 @@ export function BottomNav() {
           {hasBack && arrow("back", "Barra anterior")}
           {onBar.map((it, i) => {
             const isActive = i === active;
-            const Icon = it.icon;
+            // The GGV symbol has its own highlight (a ring); the cursor and name skip it.
+            const named = isActive && !dragAt && !it.logo;
             return (
               <Link
                 key={it.id}
@@ -551,13 +588,14 @@ export function BottomNav() {
                 }}
                 className={cn(
                   TAB,
-                  isActive && !dragAt && "min-w-0 shrink pl-2.5 pr-3",
+                  named && "min-w-0 shrink pl-2.5 pr-3",
+                  it.logo && "mx-1 min-w-[52px]",
                   // The cursor is white in both themes, so the lit icon is always dark.
                   lit === `i${i}` ? "text-[#0e0e10]" : "text-white/65 hover:text-white"
                 )}
               >
-                <Icon className="h-6 w-6 shrink-0" strokeWidth={2} />
-                {isActive && !dragAt && <span className={NAME}>{it.name}</span>}
+                <Glyph it={it} logo={44} ring={isActive && !dragAt} />
+                {named && <span className={NAME}>{it.name}</span>}
               </Link>
             );
           })}
@@ -642,7 +680,6 @@ function Arrange({ bars, onChange, onClose }: { bars: string[][]; onChange: (b: 
               <span className="text-center text-[11px] text-white/45">{b + 1}</span>
               {ids.map((id, pos) => {
                 const it = item(id);
-                const Icon = it.icon;
                 const isHeld = held?.bar === b && held.pos === pos;
                 return (
                   <div
@@ -664,7 +701,7 @@ function Arrange({ bars, onChange, onClose }: { bars: string[][]; onChange: (b: 
                       over?.bar === b && over.pos === pos && !isHeld && "bg-[#c6f432]/20 shadow-[inset_0_0_0_2px_#c6f432]"
                     )}
                   >
-                    <Icon className="pointer-events-none h-[22px] w-[22px]" strokeWidth={2} />
+                    <Glyph it={it} size={22} logo={30} />
                     <small className="pointer-events-none max-w-full truncate px-1 text-[11px] font-semibold">{it.name}</small>
                   </div>
                 );
@@ -683,10 +720,7 @@ function Arrange({ bars, onChange, onClose }: { bars: string[][]; onChange: (b: 
             className="pointer-events-none fixed z-[61] -ml-[30px] -mt-[30px] flex h-[60px] w-[60px] items-center justify-center rounded-full bg-white text-[#0e0e10] shadow-[0_10px_24px_rgba(0,0,0,0.4)]"
             style={{ left: held.x, top: held.y }}
           >
-            {(() => {
-              const Icon = item(bars[held.bar][held.pos]).icon;
-              return <Icon className="h-6 w-6" strokeWidth={2} />;
-            })()}
+            <Glyph it={item(bars[held.bar][held.pos])} logo={40} />
           </div>
         )}
       </div>
