@@ -167,7 +167,7 @@ export function WalletTiles({
       {/* Row 3 - where the balance, the list and the add button live. */}
       <div className="flex gap-3">
         <Tile
-          href="/finance/transacoes"
+          href="/finance/despesas#transacoes"
           bg={BLUE}
           fg="#ffffff"
           className="justify-between"

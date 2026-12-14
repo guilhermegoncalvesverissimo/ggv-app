@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { FileUp, Landmark, Plus, Scale, TrendingDown, TrendingUp, Zap } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Scale, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWallet } from "@/lib/wallet/useWallet";
 import { formatCents } from "@/lib/wallet/format";
@@ -15,8 +14,7 @@ import {
 import { PeriodSelector } from "./PeriodSelector";
 import { CategoriesOverview } from "./CategoriesOverview";
 import { AddTransactionSheet } from "./AddTransactionSheet";
-import { ApplePaySheet } from "./ApplePaySheet";
-import { ImportStatementSheet } from "./ImportStatementSheet";
+import { TransactionList } from "./TransactionList";
 import { EventsSection } from "./EventsSection";
 import type { Transaction } from "@/lib/wallet/types";
 
@@ -40,8 +38,6 @@ export function ExpensesBoard() {
   } = useWallet();
   const [period, setPeriod] = useState<Period>(() => currentMonth());
   const [addTxOpen, setAddTxOpen] = useState(false);
-  const [applePayOpen, setApplePayOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
   const filtered = useMemo(
@@ -60,6 +56,12 @@ export function ExpensesBoard() {
     return { income, expense };
   }, [filtered]);
   const net = income - expense;
+
+  // Coming from the "Transações" tile (#transacoes): scroll to the list once it exists.
+  useEffect(() => {
+    if (hydrated && window.location.hash === "#transacoes")
+      document.getElementById("transacoes")?.scrollIntoView({ block: "start" });
+  }, [hydrated]);
 
   if (!hydrated) {
     return (
@@ -106,61 +108,12 @@ export function ExpensesBoard() {
 
       <EventsSection events={events} transactions={transactions} period={period} onAdd={addEvent} />
 
-      <Link
-        href="/finance/banco"
-        className="card flex w-full items-center gap-3 p-4 text-left transition active:scale-[0.99]"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-canvas-soft/60">
-          <Landmark className="h-5 w-5 text-ink" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-ink">Ligação ao banco</span>
-          <span className="block text-xs text-muted">
-            MB WAY, cartão e transferências entram sozinhos todos os dias
-          </span>
-        </span>
-      </Link>
-
-      <button
-        type="button"
-        onClick={() => setApplePayOpen(true)}
-        className="card flex w-full items-center gap-3 p-4 text-left transition active:scale-[0.99]"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-canvas-soft/60">
-          <Zap className="h-5 w-5 text-ink" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-ink">Apple Pay automático</span>
-          <span className="block text-xs text-muted">
-            Regista sozinho cada pagamento feito com o iPhone
-          </span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setImportOpen(true)}
-        className="card flex w-full items-center gap-3 p-4 text-left transition active:scale-[0.99]"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-canvas-soft/60">
-          <FileUp className="h-5 w-5 text-ink" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-ink">Importar extrato</span>
-          <span className="block text-xs text-muted">
-            Traz o histórico do Revolut a partir do extrato (PDF ou CSV)
-          </span>
-        </span>
-      </button>
-
-      <ApplePaySheet open={applePayOpen} onClose={() => setApplePayOpen(false)} />
-      <ImportStatementSheet
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
+      <TransactionList
+        transactions={filtered}
         accounts={accounts}
-        transactions={transactions}
-        events={events}
-        onAdd={addTransaction}
+        period={period}
+        onEdit={setEditingTx}
+        onDelete={removeTransaction}
       />
 
       <button

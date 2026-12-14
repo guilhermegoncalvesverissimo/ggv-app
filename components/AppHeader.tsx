@@ -5,14 +5,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export function AppHeader() {
   return (
-    <header className="flex items-center justify-between pb-3">
-      <button
-        aria-label="Pesquisar"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas-soft transition active:scale-95"
-      >
-        <Search className="h-5 w-5 text-ink" strokeWidth={2.25} />
-      </button>
-
+    <header className="flex items-center justify-end pb-3">
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-ink">Guilherme</span>
         <div className="relative">
@@ -22,6 +15,12 @@ export function AppHeader() {
           <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-canvas" />
         </div>
         <ThemeToggle />
+        <button
+          aria-label="Pesquisar"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas-soft transition active:scale-95"
+        >
+          <Search className="h-5 w-5 text-ink" strokeWidth={2.25} />
+        </button>
       </div>
     </header>
   );
