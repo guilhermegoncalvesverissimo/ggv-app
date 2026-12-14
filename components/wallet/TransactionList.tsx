@@ -15,8 +15,11 @@ export function TransactionList({
   period,
   onEdit,
   onDelete,
+  shares,
 }: {
   transactions: Transaction[];
+  /** Your share of each movement, by id (reimbursed parts left out). */
+  shares?: Map<string, number>;
   accounts: Account[];
   period: Period;
   onEdit: (tx: Transaction) => void;
@@ -59,6 +62,7 @@ export function TransactionList({
                 if (openSwipeId === tx.id) setOpenSwipeId(null);
               }}
               onTap={() => onEdit(tx)}
+              shareCents={shares ? (shares.get(tx.id) ?? 0) : undefined}
             />
           ))}
         </ul>

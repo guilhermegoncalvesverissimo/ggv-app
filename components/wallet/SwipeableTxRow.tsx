@@ -22,8 +22,11 @@ export function SwipeableTxRow({
   onClose,
   onDelete,
   onTap,
+  shareCents,
 }: {
   tx: Transaction;
+  /** Your share when part of it was paid back (shown under the amount). */
+  shareCents?: number;
   account: Account | undefined;
   showAccountBadge: boolean;
   isOpen: boolean;
@@ -196,12 +199,19 @@ export function SwipeableTxRow({
             {tx.note && <span className="truncate">· {tx.note}</span>}
           </div>
         </div>
-        <span
-          className={`text-sm font-semibold tabular-nums ${
-            signed >= 0 ? "text-success" : "text-ink"
-          }`}
-        >
-          {formatCents(signed, { signed: true })}
+        <span className="shrink-0 text-right">
+          <span
+            className={`block text-sm font-semibold tabular-nums ${
+              signed >= 0 ? "text-success" : "text-ink"
+            }`}
+          >
+            {formatCents(signed, { signed: true })}
+          </span>
+          {shareCents !== undefined && shareCents !== tx.amountCents && (
+            <span className="block text-[11px] tabular-nums text-muted">
+              {tx.type === "income" ? "reembolso" : `tua parte ${formatCents(shareCents)}`}
+            </span>
+          )}
         </span>
       </div>
     </li>

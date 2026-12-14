@@ -5,9 +5,10 @@ import { Plus } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { type Category, categoriesFor } from "@/lib/wallet/categories";
 import { parseAmountToCents, todayIso } from "@/lib/wallet/format";
-import type { Account, Transaction, TxType, WalletEvent } from "@/lib/wallet/types";
+import type { Account, Cover, Transaction, TxType, WalletEvent } from "@/lib/wallet/types";
 import { singleEmoji } from "@/lib/emoji";
 import { SplitTransactionSheet } from "./SplitTransactionSheet";
+import { ReimburseSheet } from "./ReimburseSheet";
 
 type TxPayload = {
   accountId: string;
@@ -18,6 +19,8 @@ type TxPayload = {
   date: string;
   /** null clears it (edit mode). */
   eventId?: string | null;
+  /** Income: the expenses it pays back (null clears). */
+  covers?: Cover[] | null;
 };
 
 export function AddTransactionSheet({
@@ -33,6 +36,7 @@ export function AddTransactionSheet({
   defaultAccountId,
   events = [],
   defaultEventId,
+  transactions,
 }: {
   open: boolean;
   onClose: () => void;
@@ -55,6 +59,8 @@ export function AddTransactionSheet({
   /** When given, the sheet offers to put the transaction in an event. */
   events?: WalletEvent[];
   defaultEventId?: string;
+  /** All transactions: enables "Reembolso de" on an income being edited. */
+  transactions?: Transaction[];
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -64,6 +70,7 @@ export function AddTransactionSheet({
   const [accountId, setAccountId] = useState<string>(defaultAccountId);
   const [eventId, setEventId] = useState<string | null>(defaultEventId ?? null);
   const [splitting, setSplitting] = useState<Transaction | null>(null);
+  const [reimbursing, setReimbursing] = useState<Transaction | null>(null);
   const [newCatOpen, setNewCatOpen] = useState(false);
   const [newCatEmoji, setNewCatEmoji] = useState("");
   const [newCatLabel, setNewCatLabel] = useState("");
@@ -155,6 +162,19 @@ export function AddTransactionSheet({
           <h2 className="mr-auto text-base font-semibold tracking-tight">
             Editar transação
           </h2>
+          {onEdit && transactions && editing.type === "income" && (
+            <button
+              type="button"
+              onClick={() => {
+                // Like the split sheet, it lives here and outlives this one.
+                setReimbursing(editing);
+                onClose();
+              }}
+              className="text-sm font-medium text-ink"
+            >
+              {editing.covers?.length ? "Reembolso ✓" : "Reembolso de"}
+            </button>
+          )}
           {onEdit && (
             <button
               type="button"
@@ -397,6 +417,28 @@ export function AddTransactionSheet({
         </div>
       </form>
     </Sheet>
+    {onEdit && transactions && (
+      <ReimburseSheet
+        open={!!reimbursing}
+        onClose={() => setReimbursing(null)}
+        income={reimbursing}
+        transactions={transactions}
+        onSave={(covers) => {
+          if (!reimbursing) return;
+          const { accountId, type, amountCents, note, date } = reimbursing;
+          onEdit(reimbursing.id, {
+            accountId,
+            type,
+            amountCents,
+            note,
+            date,
+            // A reimbursement isn't income: file it as such.
+            category: covers.length ? "refund" : reimbursing.category,
+            covers: covers.length ? covers : null,
+          });
+        }}
+      />
+    )}
     {onEdit && (
       <SplitTransactionSheet
         open={!!splitting}

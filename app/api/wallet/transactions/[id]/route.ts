@@ -25,6 +25,7 @@ export async function PATCH(
     note?: string;
     date?: string;
     eventId?: string | null;
+    covers?: { txId?: unknown; amountCents?: unknown }[] | null;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -48,6 +49,22 @@ export async function PATCH(
   if ("note" in body) patch.note = body.note?.trim() || null;
   if (typeof body.date === "string" && body.date) patch.date = body.date;
   if ("eventId" in body) patch.event_id = body.eventId || null;
+  if ("covers" in body) {
+    const list = Array.isArray(body.covers)
+      ? body.covers
+          .filter(
+            (c) =>
+              typeof c?.txId === "string" &&
+              /^[0-9a-f-]{36}$/i.test(c.txId) &&
+              c.txId !== id &&
+              typeof c.amountCents === "number" &&
+              Number.isFinite(c.amountCents) &&
+              c.amountCents > 0
+          )
+          .map((c) => ({ txId: c.txId as string, amountCents: Math.round(c.amountCents as number) }))
+      : [];
+    patch.covers = list.length ? list : null;
+  }
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });

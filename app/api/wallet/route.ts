@@ -22,6 +22,7 @@ type TxRow = {
   note: string | null;
   date: string;
   event_id?: string | null;
+  covers?: { txId: string; amountCents: number }[] | null;
   created_at: string;
 };
 type EventRow = {
@@ -59,6 +60,7 @@ function toTx(r: TxRow): Transaction {
     note: r.note ?? undefined,
     date: r.date,
     eventId: r.event_id ?? undefined,
+    covers: Array.isArray(r.covers) && r.covers.length ? r.covers : undefined,
     createdAt: new Date(r.created_at).getTime(),
   };
 }

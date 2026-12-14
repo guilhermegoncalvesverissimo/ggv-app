@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Account, Transaction, WalletEvent } from "./types";
+import type { Account, Cover, Transaction, WalletEvent } from "./types";
 import type { EventInput } from "./events";
 import type { Budget } from "./types";
 import { type Category, setCustomCategories } from "./categories";
@@ -269,10 +269,16 @@ export function useWallet() {
   );
 
   const addTransaction = useCallback(
-    (tx: Omit<Transaction, "id" | "createdAt" | "eventId"> & { eventId?: string | null }) => {
+    (
+      tx: Omit<Transaction, "id" | "createdAt" | "eventId" | "covers"> & {
+        eventId?: string | null;
+        covers?: Cover[] | null;
+      }
+    ) => {
       const optimistic: Transaction = {
         ...tx,
         eventId: tx.eventId ?? undefined,
+        covers: undefined,
         id: tempId("t"),
         createdAt: Date.now(),
       };
@@ -335,6 +341,7 @@ export function useWallet() {
         note?: string;
         date?: string;
         eventId?: string | null;
+        covers?: Cover[] | null;
       }
     ) => {
       setTransactions((prev) =>
@@ -345,6 +352,7 @@ export function useWallet() {
                 ...patch,
                 note: "note" in patch ? patch.note : t.note,
                 eventId: "eventId" in patch ? patch.eventId ?? undefined : t.eventId,
+                covers: "covers" in patch ? patch.covers ?? undefined : t.covers,
               }
             : t
         )

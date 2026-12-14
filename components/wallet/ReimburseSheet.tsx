@@ -1,0 +1,239 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Check, Minus, Plus } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
+import { categoryById } from "@/lib/wallet/categories";
+import { formatCents, parseAmountToCents } from "@/lib/wallet/format";
+import { coveredById } from "@/lib/wallet/share";
+import type { Cover, Transaction } from "@/lib/wallet/types";
+import { cn } from "@/lib/utils";
+
+const DAY = 86_400_000;
+const shortDate = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
+};
+const toText = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+
+/**
+ * Says which expenses an income pays back: pick the dinner and the tickets,
+ * say how many people were there (you included) and each one is filled with
+ * everybody else's share. Amounts can be edited one by one.
+ */
+export function ReimburseSheet({
+  open,
+  onClose,
+  income,
+  transactions,
+  onSave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  income: Transaction | null;
+  transactions: Transaction[];
+  onSave: (covers: Cover[]) => void;
+}) {
+  const [people, setPeople] = useState(3);
+  // Selected expense id → amount text.
+  const [picked, setPicked] = useState<Map<string, string>>(new Map());
+  const [showAll, setShowAll] = useState(false);
+
+  const key = open && income ? income.id : null;
+  const [lastKey, setLastKey] = useState<string | null>(null);
+  if (key !== lastKey) {
+    setLastKey(key);
+    setShowAll(false);
+    if (income) {
+      setPicked(new Map((income.covers ?? []).map((c) => [c.txId, toText(c.amountCents)])));
+      setPeople(3);
+    }
+  }
+
+  // Expenses in the 45 days before (and a few after) the money came in,
+  // newest first; already-picked ones always show.
+  const candidates = useMemo(() => {
+    if (!income) return [];
+    const at = new Date(income.date).getTime();
+    return transactions
+      .filter((t) => t.type === "expense")
+      .filter((t) => {
+        const d = new Date(t.date).getTime();
+        return picked.has(t.id) || showAll || (d <= at + 3 * DAY && d >= at - 45 * DAY);
+      })
+      .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt))
+      .slice(0, showAll ? 200 : 60);
+  }, [income, transactions, picked, showAll]);
+
+  // What other reimbursements already cover of each expense.
+  const elsewhere = useMemo(
+    () => coveredById(transactions.filter((t) => t.id !== income?.id)),
+    [transactions, income]
+  );
+
+  if (!income) return null;
+
+  const shareOf = (t: Transaction) => {
+    const free = Math.max(0, t.amountCents - (elsewhere.get(t.id) ?? 0));
+    return Math.min(free, Math.round((t.amountCents * (people - 1)) / people));
+  };
+  const toggle = (t: Transaction) =>
+    setPicked((m) => {
+      const n = new Map(m);
+      if (n.has(t.id)) n.delete(t.id);
+      else n.set(t.id, toText(shareOf(t)));
+      return n;
+    });
+  const setPeopleAndRefill = (n: number) => {
+    const p = Math.min(20, Math.max(2, n));
+    setPeople(p);
+    // Re-split what's picked with the new head count.
+    setPicked((m) => {
+      const out = new Map<string, string>();
+      for (const id of m.keys()) {
+        const t = transactions.find((x) => x.id === id);
+        if (t) {
+          const free = Math.max(0, t.amountCents - (elsewhere.get(t.id) ?? 0));
+          out.set(id, toText(Math.min(free, Math.round((t.amountCents * (p - 1)) / p))));
+        }
+      }
+      return out;
+    });
+  };
+
+  const covers: Cover[] = [...picked.entries()]
+    .map(([txId, v]) => ({ txId, amountCents: parseAmountToCents(v) }))
+    .filter((c) => Number.isFinite(c.amountCents) && c.amountCents > 0);
+  const total = covers.reduce((s, c) => s + c.amountCents, 0);
+  const over = total > income.amountCents;
+  const left = income.amountCents - total;
+
+  return (
+    <Sheet open={open} onClose={onClose}>
+      <h2 className="px-1 text-lg font-semibold tracking-tight">Reembolso de despesas</h2>
+      <p className="px-1 pt-1 text-sm text-muted">
+        Recebeste {formatCents(income.amountCents)}. Escolhe as despesas que este dinheiro paga: nas categorias passa a
+        contar só a tua parte.
+      </p>
+
+      <div className="mt-3 flex items-center justify-between rounded-2xl bg-canvas-soft/50 px-4 py-2.5">
+        <span className="text-sm text-ink">Quantas pessoas eram, contigo</span>
+        <span className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Menos"
+            onClick={() => setPeopleAndRefill(people - 1)}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-card-bg text-ink shadow-sm"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="w-6 text-center text-base font-semibold tabular-nums">{people}</span>
+          <button
+            type="button"
+            aria-label="Mais"
+            onClick={() => setPeopleAndRefill(people + 1)}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-card-bg text-ink shadow-sm"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </span>
+      </div>
+
+      <ul className="mt-2 divide-y divide-card-border">
+        {candidates.map((t) => {
+          const on = picked.has(t.id);
+          const cat = categoryById(t.category);
+          return (
+            <li key={t.id} className="flex items-center gap-3 py-2.5">
+              <button
+                type="button"
+                onClick={() => toggle(t)}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+              >
+                <span
+                  className={cn(
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
+                    on ? "border-elevated bg-elevated text-white" : "border-card-border"
+                  )}
+                >
+                  {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">
+                    {cat?.emoji ? `${cat.emoji} ` : ""}
+                    {t.note || cat?.label || "Despesa"}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {shortDate(t.date)} · {formatCents(t.amountCents)}
+                    {elsewhere.get(t.id) ? ` · já reembolsado ${formatCents(elsewhere.get(t.id)!)}` : ""}
+                  </span>
+                </span>
+              </button>
+              {on && (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label="Parte reembolsada"
+                  value={picked.get(t.id) ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/[^0-9.,]/g, "").slice(0, 10);
+                    setPicked((m) => new Map(m).set(t.id, v));
+                  }}
+                  className="w-20 shrink-0 rounded-xl bg-canvas-soft/50 px-2 py-1.5 text-right text-sm tabular-nums text-ink outline-none ring-2 ring-transparent focus:ring-accent"
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {!showAll && (
+        <button type="button" onClick={() => setShowAll(true)} className="mt-1 w-full py-2 text-sm font-medium text-muted">
+          Ver despesas mais antigas
+        </button>
+      )}
+
+      <div className={cn("mt-3 rounded-2xl px-4 py-3 text-sm", over ? "bg-danger/10 text-danger" : "bg-canvas-soft/50 text-ink")}>
+        {over
+          ? `As partes somam ${formatCents(total)}, mais do que recebeste.`
+          : covers.length === 0
+            ? "Nenhuma despesa escolhida."
+            : left > 0
+              ? `Cobre ${formatCents(total)}. Os outros ${formatCents(left)} contam como entrada.`
+              : `Cobre os ${formatCents(total)} todos.`}
+      </div>
+
+      <div className="flex gap-2 pt-3">
+        {(income.covers?.length ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              onSave([]);
+              onClose();
+            }}
+            className="rounded-full bg-canvas-soft/50 px-4 py-3 text-sm font-medium text-danger"
+          >
+            Desligar
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex-1 rounded-full bg-canvas-soft/50 px-4 py-3 text-sm font-medium text-ink"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={over || covers.length === 0}
+          onClick={() => {
+            onSave(covers);
+            onClose();
+          }}
+          className="flex-1 rounded-full bg-elevated px-4 py-3 text-sm font-medium text-white disabled:opacity-40"
+        >
+          Guardar
+        </button>
+      </div>
+    </Sheet>
+  );
+}

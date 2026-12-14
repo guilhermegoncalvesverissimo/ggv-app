@@ -15,6 +15,7 @@ import { PeriodSelector } from "./PeriodSelector";
 import { CategoriesOverview } from "./CategoriesOverview";
 import { AddTransactionSheet } from "./AddTransactionSheet";
 import { TransactionList } from "./TransactionList";
+import { withShares } from "@/lib/wallet/share";
 import { EventsSection } from "./EventsSection";
 import type { Transaction } from "@/lib/wallet/types";
 
@@ -44,17 +45,26 @@ export function ExpensesBoard() {
     () => transactions.filter((t) => isInPeriod(t.date, period)),
     [transactions, period]
   );
+  // Your share only (reimbursed parts left out), for totals and categories.
+  const shares = useMemo(
+    () => withShares(transactions).filter((t) => isInPeriod(t.date, period)),
+    [transactions, period]
+  );
+  const shareById = useMemo(() => new Map(shares.map((t) => [t.id, t.amountCents])), [shares]);
+  const byId = useMemo(() => new Map(transactions.map((t) => [t.id, t])), [transactions]);
+  // Editing always starts from the real movement, never the share.
+  const editReal = (t: Transaction) => setEditingTx(byId.get(t.id) ?? t);
 
   // Net result of the period: what came in minus what went out.
   const { income, expense } = useMemo(() => {
     let income = 0;
     let expense = 0;
-    for (const t of filtered) {
+    for (const t of shares) {
       if (t.type === "income") income += t.amountCents;
       else expense += t.amountCents;
     }
     return { income, expense };
-  }, [filtered]);
+  }, [shares]);
   const net = income - expense;
 
   // Coming from the "Transações" tile (#transacoes): scroll to the list once it exists.
@@ -102,8 +112,8 @@ export function ExpensesBoard() {
       </section>
 
       <CategoriesOverview
-        transactions={filtered}
-        onEditTransaction={setEditingTx}
+        transactions={shares}
+        onEditTransaction={editReal}
       />
 
       <EventsSection events={events} transactions={transactions} period={period} onAdd={addEvent} />
@@ -114,6 +124,7 @@ export function ExpensesBoard() {
         period={period}
         onEdit={setEditingTx}
         onDelete={removeTransaction}
+        shares={shareById}
       />
 
       <button
@@ -143,6 +154,7 @@ export function ExpensesBoard() {
         onEdit={updateTransaction}
         onDelete={(id) => removeTransaction(id)}
         editing={editingTx}
+        transactions={transactions}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

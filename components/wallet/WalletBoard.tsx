@@ -1,5 +1,6 @@
 "use client";
 
+import { withShares } from "@/lib/wallet/share";
 import { useMemo, useState } from "react";
 import { useWallet } from "@/lib/wallet/useWallet";
 import { type Period, currentMonth, isInPeriod } from "@/lib/wallet/period";
@@ -20,7 +21,7 @@ export function WalletBoard() {
 
   const expense = useMemo(() => {
     let sum = 0;
-    for (const t of transactions) {
+    for (const t of withShares(transactions)) {
       if (!isInPeriod(t.date, period)) continue;
       if (t.type === "expense") sum += t.amountCents;
     }

@@ -23,8 +23,15 @@ export type Transaction = {
   date: string;
   /** The event (weekend away, wedding…) this belongs to, if any. */
   eventId?: string;
+  /**
+   * Income only: the parts of expenses this money pays back (friends paying
+   * their share of a dinner you paid). See lib/wallet/share.ts.
+   */
+  covers?: Cover[];
   createdAt: number;
 };
+
+export type Cover = { txId: string; amountCents: number };
 
 /** A group of transactions, to see what something cost in total. */
 export type WalletEvent = {
