@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Newspaper,
   Plane,
+  Shirt,
   Users,
   UtensilsCrossed,
   Wallet,
@@ -55,6 +56,7 @@ const ITEMS: Item[] = [
   { id: "viagens", href: "/viagens", name: "Viagens", label: "Viagens", icon: Plane },
   { id: "videos", href: "/dobragem", name: "Vídeos", label: "Vídeos em português", icon: Languages },
   { id: "series", href: "/series", name: "Séries", label: "Séries e filmes", icon: Clapperboard },
+  { id: "roupa", href: "/roupa", name: "Roupa", label: "Roupa", icon: Shirt },
 ];
 const IDS = ITEMS.map((i) => i.id);
 const item = (id: string) => ITEMS.find((i) => i.id === id)!;
