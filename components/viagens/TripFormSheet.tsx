@@ -19,7 +19,7 @@ export type TripFormValues = {
   budgetCents?: number;
 };
 
-const DEFAULT_COLOR = ACCOUNT_COLORS[1];
+const DEFAULT_COLOR = "#3b82f6";
 
 /** Add/edit sheet for a trip's basics. Pass `trip` for edit mode. */
 export function TripFormSheet({

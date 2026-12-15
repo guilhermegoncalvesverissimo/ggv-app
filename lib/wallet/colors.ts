@@ -1,12 +1,21 @@
+/** The colour swatches used across the app (accounts, trips, projects…), in rainbow order. */
 export const ACCOUNT_COLORS = [
-  "#0e0e10", // ink - matches the new monochrome accent (default)
-  "#3b82f6", // blue
-  "#22c55e", // green
+  "#0e0e10", // ink (default)
+  "#6b7280", // grey
+  "#ef4444", // red
   "#f97316", // orange
-  "#ec4899", // pink
-  "#06b6d4", // cyan
   "#f59e0b", // amber
+  "#eab308", // yellow
+  "#84cc16", // lime
+  "#22c55e", // green
   "#14b8a6", // teal
+  "#06b6d4", // cyan
+  "#0ea5e9", // sky
+  "#3b82f6", // blue
+  "#6366f1", // indigo
+  "#7c3aed", // purple
+  "#d946ef", // fuchsia
+  "#ec4899", // pink
 ] as const;
 
 export const DEFAULT_ACCOUNT_COLOR = ACCOUNT_COLORS[0];

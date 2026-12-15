@@ -35,7 +35,7 @@ export function IncomeSheet({
   const [match, setMatch] = useState("");
   const [accountId, setAccountId] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const [color, setColor] = useState<string>(ACCOUNT_COLORS[2]);
+  const [color, setColor] = useState<string>("#22c55e");
   const [confirm, setConfirm] = useState(false);
 
   const key = open ? (sub?.id ?? "new") : null;
@@ -52,7 +52,7 @@ export function IncomeSheet({
       setMatch(sub?.match ?? "");
       setAccountId(sub?.accountId ?? null);
       setNotes(sub?.notes ?? "");
-      setColor(sub?.color ?? ACCOUNT_COLORS[2]);
+      setColor(sub?.color ?? "#22c55e");
     }
   }
 

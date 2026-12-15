@@ -25,7 +25,7 @@ export function EventFormSheet({
 }) {
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
-  const [color, setColor] = useState<string>(ACCOUNT_COLORS[3]);
+  const [color, setColor] = useState<string>("#f97316");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -39,7 +39,7 @@ export function EventFormSheet({
     if (open) {
       setName(event?.name ?? "");
       setEmoji(event?.emoji ?? "");
-      setColor(event?.color ?? ACCOUNT_COLORS[3]);
+      setColor(event?.color ?? "#f97316");
       setStartDate(event?.startDate ?? "");
       setEndDate(event?.endDate ?? "");
     }

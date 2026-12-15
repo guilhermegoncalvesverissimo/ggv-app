@@ -34,7 +34,7 @@ export function SubscriptionSheet({
   const [nextDate, setNextDate] = useState("");
   const [accountId, setAccountId] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const [color, setColor] = useState<string>(ACCOUNT_COLORS[4]);
+  const [color, setColor] = useState<string>("#ec4899");
   const [confirm, setConfirm] = useState(false);
 
   const key = open ? (sub?.id ?? "new") : null;
@@ -50,7 +50,7 @@ export function SubscriptionSheet({
       setNextDate(sub?.nextDate ?? "");
       setAccountId(sub?.accountId ?? null);
       setNotes(sub?.notes ?? "");
-      setColor(sub?.color ?? ACCOUNT_COLORS[4]);
+      setColor(sub?.color ?? "#ec4899");
     }
   }
 
