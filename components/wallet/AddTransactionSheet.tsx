@@ -37,6 +37,7 @@ export function AddTransactionSheet({
   events = [],
   defaultEventId,
   transactions,
+  onUnmerge,
 }: {
   open: boolean;
   onClose: () => void;
@@ -61,6 +62,8 @@ export function AddTransactionSheet({
   defaultEventId?: string;
   /** All transactions: enables "Reembolso de" on an income being edited. */
   transactions?: Transaction[];
+  /** Splits a merged transaction back into the ones it joined. */
+  onUnmerge?: (id: string) => void;
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -175,7 +178,19 @@ export function AddTransactionSheet({
               {editing.covers?.length ? "Reembolso ✓" : "Reembolso de"}
             </button>
           )}
-          {onEdit && (
+          {onUnmerge && !!editing.mergedIds?.length && (
+            <button
+              type="button"
+              onClick={() => {
+                onUnmerge(editing.id);
+                onClose();
+              }}
+              className="text-sm font-medium text-ink"
+            >
+              Separar
+            </button>
+          )}
+          {onEdit && !editing.mergedIds?.length && (
             <button
               type="button"
               onClick={() => {

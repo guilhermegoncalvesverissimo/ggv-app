@@ -33,6 +33,8 @@ export function ExpensesBoard() {
     addTransaction,
     updateTransaction,
     removeTransaction,
+    mergeTransactions,
+    unmergeTransaction,
     addCategory,
     events,
     addEvent,
@@ -125,6 +127,7 @@ export function ExpensesBoard() {
         onEdit={setEditingTx}
         onDelete={removeTransaction}
         shares={shareById}
+        onMerge={mergeTransactions}
       />
 
       <button
@@ -155,6 +158,7 @@ export function ExpensesBoard() {
         onDelete={(id) => removeTransaction(id)}
         editing={editingTx}
         transactions={transactions}
+        onUnmerge={unmergeTransaction}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

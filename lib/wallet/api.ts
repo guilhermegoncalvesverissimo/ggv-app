@@ -144,6 +144,7 @@ export async function patchTransaction(
     date?: string;
     eventId?: string | null;
     covers?: Cover[] | null;
+    mergedInto?: string | null;
   }
 ): Promise<void> {
   await api(`/api/wallet/transactions/${id}`, {

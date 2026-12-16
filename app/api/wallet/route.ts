@@ -23,6 +23,7 @@ type TxRow = {
   date: string;
   event_id?: string | null;
   covers?: { txId: string; amountCents: number }[] | null;
+  merged_into?: string | null;
   created_at: string;
 };
 type EventRow = {
@@ -61,6 +62,7 @@ function toTx(r: TxRow): Transaction {
     date: r.date,
     eventId: r.event_id ?? undefined,
     covers: Array.isArray(r.covers) && r.covers.length ? r.covers : undefined,
+    mergedInto: r.merged_into ?? undefined,
     createdAt: new Date(r.created_at).getTime(),
   };
 }

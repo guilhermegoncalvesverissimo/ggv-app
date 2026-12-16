@@ -1,6 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Check } from "lucide-react";
+import { categoryById } from "@/lib/wallet/categories";
+import { formatCents, formatDateRelative } from "@/lib/wallet/format";
+import { cn } from "@/lib/utils";
+import { MergeSheet } from "./MergeSheet";
 import { periodLabel, type Period } from "@/lib/wallet/period";
 import type { Account, Transaction } from "@/lib/wallet/types";
 import { SwipeableTxRow } from "./SwipeableTxRow";
@@ -16,8 +21,11 @@ export function TransactionList({
   onEdit,
   onDelete,
   shares,
+  onMerge,
 }: {
   transactions: Transaction[];
+  /** When given, the list offers "Juntar" (pick several, join into one). */
+  onMerge?: (mainId: string, otherIds: string[], patch: { category: string; note?: string; date: string }) => void;
   /** Your share of each movement, by id (reimbursed parts left out). */
   shares?: Map<string, number>;
   accounts: Account[];
@@ -27,6 +35,10 @@ export function TransactionList({
 }) {
   const [visible, setVisible] = useState(PAGE);
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  // Picking mode for "Juntar": ids of the picked rows.
+  const [picking, setPicking] = useState<Set<string> | null>(null);
+  const [merging, setMerging] = useState(false);
+  const picked = picking ? transactions.filter((t) => picking.has(t.id)) : [];
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const ordered = useMemo(
     () =>
@@ -38,17 +50,64 @@ export function TransactionList({
 
   return (
     <section id="transacoes" className="card scroll-mt-4 overflow-hidden">
-      <div className="flex items-center justify-between px-5 pb-2 pt-5">
+      <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-5">
         <h2 className="text-sm font-semibold tracking-tight">Transações</h2>
-        <span className="text-xs text-muted">
-          {transactions.length} · {periodLabel(period)}
+        <span className="ml-auto text-xs text-muted">
+          {picking ? `${picking.size} escolhidas` : `${transactions.length} · ${periodLabel(period)}`}
         </span>
+        {onMerge && transactions.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setPicking((p) => (p ? null : new Set()))}
+            className="rounded-full bg-canvas-soft/60 px-3 py-1 text-xs font-semibold text-ink"
+          >
+            {picking ? "Cancelar" : "Juntar"}
+          </button>
+        )}
       </div>
+      {picking && (
+        <p className="px-5 pb-2 text-xs text-muted">Escolhe as transações que queres juntar numa só.</p>
+      )}
       {ordered.length === 0 ? (
         <p className="px-5 pb-5 pt-1 text-sm text-muted">Sem transações neste período.</p>
       ) : (
         <ul>
-          {ordered.slice(0, visible).map((tx) => (
+          {ordered.slice(0, visible).map((tx) =>
+            picking ? (
+              <li key={tx.id} className="border-t border-canvas-soft/40 first:border-t-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPicking((p) => {
+                      const n = new Set(p);
+                      if (n.has(tx.id)) n.delete(tx.id);
+                      else n.add(tx.id);
+                      return n;
+                    })
+                  }
+                  className="flex w-full items-center gap-3 px-5 py-3 text-left"
+                >
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
+                      picking.has(tx.id) ? "border-elevated bg-elevated text-white" : "border-card-border"
+                    )}
+                  >
+                    {picking.has(tx.id) && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-ink">
+                      {categoryById(tx.category)?.emoji} {tx.note || categoryById(tx.category)?.label || "Outras"}
+                    </span>
+                    <span className="block text-xs text-muted">{formatDateRelative(tx.date)}</span>
+                  </span>
+                  <span className={cn("shrink-0 text-sm font-semibold tabular-nums", tx.type === "income" ? "text-success" : "text-ink")}>
+                    {tx.type === "income" ? "+" : "-"}
+                    {formatCents(tx.amountCents)}
+                  </span>
+                </button>
+              </li>
+            ) : (
             <SwipeableTxRow
               key={tx.id}
               tx={tx}
@@ -64,7 +123,8 @@ export function TransactionList({
               onTap={() => onEdit(tx)}
               shareCents={shares ? (shares.get(tx.id) ?? 0) : undefined}
             />
-          ))}
+            )
+          )}
         </ul>
       )}
       {ordered.length > visible && (
@@ -75,6 +135,28 @@ export function TransactionList({
         >
           Mostrar mais ({ordered.length - visible} restantes)
         </button>
+      )}
+      {picking && picking.size >= 2 && (
+        <div className="border-t border-card-border p-3">
+          <button
+            type="button"
+            onClick={() => setMerging(true)}
+            className="w-full rounded-full bg-elevated px-4 py-3 text-sm font-medium text-white"
+          >
+            Juntar {picking.size} transações
+          </button>
+        </div>
+      )}
+      {onMerge && (
+        <MergeSheet
+          open={merging}
+          onClose={() => setMerging(false)}
+          picked={picked}
+          onConfirm={(mainId, others, patch) => {
+            onMerge(mainId, others, patch);
+            setPicking(null);
+          }}
+        />
       )}
     </section>
   );

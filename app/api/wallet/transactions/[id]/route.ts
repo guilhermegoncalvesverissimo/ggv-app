@@ -26,6 +26,7 @@ export async function PATCH(
     date?: string;
     eventId?: string | null;
     covers?: { txId?: unknown; amountCents?: unknown }[] | null;
+    mergedInto?: string | null;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -49,6 +50,12 @@ export async function PATCH(
   if ("note" in body) patch.note = body.note?.trim() || null;
   if (typeof body.date === "string" && body.date) patch.date = body.date;
   if ("eventId" in body) patch.event_id = body.eventId || null;
+  if ("mergedInto" in body) {
+    const m = body.mergedInto;
+    if (m !== null && (typeof m !== "string" || !/^[0-9a-f-]{36}$/i.test(m) || m === id))
+      return NextResponse.json({ error: "Invalid mergedInto" }, { status: 400 });
+    patch.merged_into = m;
+  }
   if ("covers" in body) {
     const list = Array.isArray(body.covers)
       ? body.covers

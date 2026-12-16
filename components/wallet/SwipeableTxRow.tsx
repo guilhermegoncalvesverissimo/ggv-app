@@ -197,6 +197,11 @@ export function SwipeableTxRow({
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <span>{formatDateRelative(tx.date)}</span>
             {tx.note && <span className="truncate">· {tx.note}</span>}
+            {!!tx.mergedIds?.length && (
+              <span className="shrink-0 rounded-full bg-canvas-soft px-1.5 text-[10px] font-semibold">
+                {tx.mergedIds.length + 1} juntas
+              </span>
+            )}
           </div>
         </div>
         <span className="shrink-0 text-right">

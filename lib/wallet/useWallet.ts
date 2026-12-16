@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Account, Cover, Transaction, WalletEvent } from "./types";
 import type { EventInput } from "./events";
 import type { Budget } from "./types";
 import { type Category, setCustomCategories } from "./categories";
 import { normaliseAccountColor } from "./colors";
+import { applyMerges, ownAmount } from "./merge";
 import {
   createAccount,
   createCategory,
@@ -108,6 +109,13 @@ async function migrateLegacy(): Promise<void> {
 export function useWallet() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // Latest raw list for callbacks that need it (merged rows included).
+  const rawRef = useRef<Transaction[]>([]);
+  useEffect(() => {
+    rawRef.current = transactions;
+  }, [transactions]);
+  // What the app shows: merged transactions folded into their main one.
+  const view = useMemo(() => applyMerges(transactions), [transactions]);
   const [customCategories, setCustomCats] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [events, setEvents] = useState<WalletEvent[]>([]);
@@ -344,6 +352,11 @@ export function useWallet() {
         covers?: Cover[] | null;
       }
     ) => {
+      // On a merged transaction the amount edited is the total: store only its own part.
+      const raw = rawRef.current;
+      const self = raw.find((t) => t.id === id);
+      if (self && patch.amountCents !== undefined && raw.some((k) => k.mergedInto === id))
+        patch = { ...patch, amountCents: ownAmount(raw, { ...self, type: patch.type ?? self.type }, patch.amountCents) };
       setTransactions((prev) =>
         prev.map((t) =>
           t.id === id
@@ -371,11 +384,65 @@ export function useWallet() {
 
   const removeTransaction = useCallback(
     (id: string) => {
-      setTransactions((prev) => prev.filter((t) => t.id !== id));
+      // Deleting a merged transaction deletes what was merged into it too.
+      const ids = [id, ...rawRef.current.filter((t) => t.mergedInto === id).map((t) => t.id)];
+      setTransactions((prev) => prev.filter((t) => !ids.includes(t.id)));
       if (id.startsWith("temp_")) return;
       void (async () => {
         try {
+          // Children first: the parent's delete would otherwise un-merge them.
+          for (const x of ids.slice(1)) await deleteTransaction(x);
           await deleteTransaction(id);
+        } catch {
+          scheduleReconcile();
+        }
+      })();
+    },
+    [scheduleReconcile]
+  );
+
+  /**
+   * Joins transactions into `mainId`: the others are folded into it (kept,
+   * hidden) and the main one takes the category / note / date given. Ones
+   * already merged elsewhere come along with their own merged rows.
+   */
+  const mergeTransactions = useCallback(
+    (mainId: string, otherIds: string[], patch: { category?: string; note?: string; date?: string }) => {
+      const raw = rawRef.current;
+      const others = new Set(otherIds.filter((x) => x !== mainId && !x.startsWith("temp_")));
+      // Rows merged into any of the others move to the main one as well.
+      for (const t of raw) if (t.mergedInto && others.has(t.mergedInto)) others.add(t.id);
+      if (mainId.startsWith("temp_") || others.size === 0) return;
+      setTransactions((prev) =>
+        prev.map((t) =>
+          others.has(t.id)
+            ? { ...t, mergedInto: mainId }
+            : t.id === mainId
+              ? { ...t, ...patch, note: "note" in patch ? patch.note : t.note, mergedInto: undefined }
+              : t
+        )
+      );
+      void (async () => {
+        try {
+          for (const x of others) await patchTransaction(x, { mergedInto: mainId });
+          await patchTransaction(mainId, { ...patch, mergedInto: null });
+        } catch {
+          scheduleReconcile();
+        }
+      })();
+    },
+    [scheduleReconcile]
+  );
+
+  /** Undoes a merge: everything folded into `mainId` shows on its own again. */
+  const unmergeTransaction = useCallback(
+    (mainId: string) => {
+      const kids = rawRef.current.filter((t) => t.mergedInto === mainId).map((t) => t.id);
+      if (kids.length === 0) return;
+      setTransactions((prev) => prev.map((t) => (kids.includes(t.id) ? { ...t, mergedInto: undefined } : t)));
+      void (async () => {
+        try {
+          for (const x of kids) await patchTransaction(x, { mergedInto: null });
         } catch {
           scheduleReconcile();
         }
@@ -538,7 +605,7 @@ export function useWallet() {
     removeEvent,
     setEventTransactions,
     accounts,
-    transactions,
+    transactions: view,
     customCategories,
     budgets,
     hydrated,
@@ -548,6 +615,8 @@ export function useWallet() {
     addTransaction,
     updateTransaction,
     removeTransaction,
+    mergeTransactions,
+    unmergeTransaction,
     setBudget,
     addCategory,
     removeCategory,
