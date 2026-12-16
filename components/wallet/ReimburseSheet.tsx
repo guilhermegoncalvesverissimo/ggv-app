@@ -35,6 +35,8 @@ export function ReimburseSheet({
   onSave: (covers: Cover[]) => void;
 }) {
   const [people, setPeople] = useState(3);
+  // How many of the others paid with this transfer (usually one friend).
+  const [payers, setPayers] = useState(1);
   // Selected expense id → amount text.
   const [picked, setPicked] = useState<Map<string, string>>(new Map());
   const [showAll, setShowAll] = useState(false);
@@ -47,6 +49,7 @@ export function ReimburseSheet({
     if (income) {
       setPicked(new Map((income.covers ?? []).map((c) => [c.txId, toText(c.amountCents)])));
       setPeople(3);
+      setPayers(1);
     }
   }
 
@@ -73,10 +76,13 @@ export function ReimburseSheet({
 
   if (!income) return null;
 
-  const shareOf = (t: Transaction) => {
+  // Each person's part, rounded up to the cent (33,76 € for 3 → 11,26 €),
+  // times how many paid with this money.
+  const partOf = (t: Transaction, n: number, k: number) => {
     const free = Math.max(0, t.amountCents - (elsewhere.get(t.id) ?? 0));
-    return Math.min(free, Math.round((t.amountCents * (people - 1)) / people));
+    return Math.min(free, Math.ceil(t.amountCents / n) * k);
   };
+  const shareOf = (t: Transaction) => partOf(t, people, payers);
   const toggle = (t: Transaction) =>
     setPicked((m) => {
       const n = new Map(m);
@@ -84,21 +90,27 @@ export function ReimburseSheet({
       else n.set(t.id, toText(shareOf(t)));
       return n;
     });
-  const setPeopleAndRefill = (n: number) => {
-    const p = Math.min(20, Math.max(2, n));
-    setPeople(p);
-    // Re-split what's picked with the new head count.
+  // Re-split what's picked when either count changes.
+  const refill = (n: number, k: number) =>
     setPicked((m) => {
       const out = new Map<string, string>();
       for (const id of m.keys()) {
         const t = transactions.find((x) => x.id === id);
-        if (t) {
-          const free = Math.max(0, t.amountCents - (elsewhere.get(t.id) ?? 0));
-          out.set(id, toText(Math.min(free, Math.round((t.amountCents * (p - 1)) / p))));
-        }
+        if (t) out.set(id, toText(partOf(t, n, k)));
       }
       return out;
     });
+  const setPeopleAndRefill = (n: number) => {
+    const p = Math.min(20, Math.max(2, n));
+    const k = Math.min(payers, p - 1);
+    setPeople(p);
+    setPayers(k);
+    refill(p, k);
+  };
+  const setPayersAndRefill = (k: number) => {
+    const q = Math.min(people - 1, Math.max(1, k));
+    setPayers(q);
+    refill(people, q);
   };
 
   const covers: Cover[] = [...picked.entries()]
@@ -116,7 +128,8 @@ export function ReimburseSheet({
         contar só a tua parte.
       </p>
 
-      <div className="mt-3 flex items-center justify-between rounded-2xl bg-canvas-soft/50 px-4 py-2.5">
+      <div className="mt-3 space-y-1.5">
+      <div className="flex items-center justify-between rounded-2xl bg-canvas-soft/50 px-4 py-2.5">
         <span className="text-sm text-ink">Quantas pessoas eram, contigo</span>
         <span className="flex items-center gap-2">
           <button
@@ -137,6 +150,29 @@ export function ReimburseSheet({
             <Plus className="h-4 w-4" />
           </button>
         </span>
+      </div>
+      <div className="flex items-center justify-between rounded-2xl bg-canvas-soft/50 px-4 py-2.5">
+        <span className="text-sm text-ink">Quantos te pagaram aqui</span>
+        <span className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Menos"
+            onClick={() => setPayersAndRefill(payers - 1)}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-card-bg text-ink shadow-sm"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="w-6 text-center text-base font-semibold tabular-nums">{payers}</span>
+          <button
+            type="button"
+            aria-label="Mais"
+            onClick={() => setPayersAndRefill(payers + 1)}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-card-bg text-ink shadow-sm"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </span>
+      </div>
       </div>
 
       <ul className="mt-2 divide-y divide-card-border">
