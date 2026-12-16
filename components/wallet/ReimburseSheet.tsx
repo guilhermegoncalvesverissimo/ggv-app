@@ -39,6 +39,10 @@ export function ReimburseSheet({
   const [payers, setPayers] = useState(1);
   // Selected expense id → amount text.
   const [picked, setPicked] = useState<Map<string, string>>(new Map());
+  // The counters apply to one expense at a time: the last one ticked (or
+  // whose amount was tapped). Each keeps its own split.
+  const [active, setActive] = useState<string | null>(null);
+  const [splits, setSplits] = useState<Map<string, { n: number; k: number }>>(new Map());
   const [showAll, setShowAll] = useState(false);
 
   const key = open && income ? income.id : null;
@@ -50,6 +54,8 @@ export function ReimburseSheet({
       setPicked(new Map((income.covers ?? []).map((c) => [c.txId, toText(c.amountCents)])));
       setPeople(3);
       setPayers(1);
+      setActive(null);
+      setSplits(new Map());
     }
   }
 
@@ -82,24 +88,37 @@ export function ReimburseSheet({
     const free = Math.max(0, t.amountCents - (elsewhere.get(t.id) ?? 0));
     return Math.min(free, Math.ceil(t.amountCents / n) * k);
   };
-  const shareOf = (t: Transaction) => partOf(t, people, payers);
-  const toggle = (t: Transaction) =>
-    setPicked((m) => {
-      const n = new Map(m);
-      if (n.has(t.id)) n.delete(t.id);
-      else n.set(t.id, toText(shareOf(t)));
-      return n;
-    });
-  // Re-split what's picked when either count changes.
-  const refill = (n: number, k: number) =>
-    setPicked((m) => {
-      const out = new Map<string, string>();
-      for (const id of m.keys()) {
-        const t = transactions.find((x) => x.id === id);
-        if (t) out.set(id, toText(partOf(t, n, k)));
-      }
-      return out;
-    });
+  const toggle = (t: Transaction) => {
+    if (picked.has(t.id)) {
+      setPicked((m) => {
+        const n = new Map(m);
+        n.delete(t.id);
+        return n;
+      });
+      if (active === t.id) setActive(null);
+      return;
+    }
+    // A newly ticked expense takes the counters as they are and becomes the one they edit.
+    setPicked((m) => new Map(m).set(t.id, toText(partOf(t, people, payers))));
+    setSplits((m) => new Map(m).set(t.id, { n: people, k: payers }));
+    setActive(t.id);
+  };
+  // Makes an already-ticked expense the one the counters edit, showing its split.
+  const focus = (id: string) => {
+    setActive(id);
+    const sp = splits.get(id);
+    if (sp) {
+      setPeople(sp.n);
+      setPayers(sp.k);
+    }
+  };
+  // Re-split only the active expense; the others keep what they had.
+  const refill = (n: number, k: number) => {
+    const t = active ? transactions.find((x) => x.id === active) : undefined;
+    if (!t || !picked.has(t.id)) return;
+    setPicked((m) => new Map(m).set(t.id, toText(partOf(t, n, k))));
+    setSplits((m) => new Map(m).set(t.id, { n, k }));
+  };
   const setPeopleAndRefill = (n: number) => {
     const p = Math.min(20, Math.max(2, n));
     const k = Math.min(payers, p - 1);
@@ -112,6 +131,7 @@ export function ReimburseSheet({
     setPayers(q);
     refill(people, q);
   };
+  const activeTx = active && picked.has(active) ? transactions.find((x) => x.id === active) : undefined;
 
   const covers: Cover[] = [...picked.entries()]
     .map(([txId, v]) => ({ txId, amountCents: parseAmountToCents(v) }))
@@ -131,7 +151,12 @@ export function ReimburseSheet({
         Escolhe as despesas que este dinheiro paga: nas categorias passa a contar só a tua parte.
       </p>
 
-      <div className="mt-3 space-y-1.5">
+      <p className="mt-3 px-1 text-xs text-muted">
+        {activeTx
+          ? `A dividir: ${activeTx.note || categoryById(activeTx.category)?.label || "despesa"}`
+          : "Marca uma despesa e diz como foi dividida. Cada despesa tem a sua divisão."}
+      </p>
+      <div className="mt-1.5 space-y-1.5">
       <div className="flex items-center justify-between rounded-2xl bg-canvas-soft/50 px-4 py-2.5">
         <span className="text-sm text-ink">Quantas pessoas eram, contigo</span>
         <span className="flex items-center gap-2">
@@ -183,7 +208,10 @@ export function ReimburseSheet({
           const on = picked.has(t.id);
           const cat = categoryById(t.category);
           return (
-            <li key={t.id} className="flex items-center gap-3 py-2.5">
+            <li
+              key={t.id}
+              className={cn("-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5", on && active === t.id && "bg-canvas-soft/60")}
+            >
               <button
                 type="button"
                 onClick={() => toggle(t)}
@@ -209,17 +237,26 @@ export function ReimburseSheet({
                 </span>
               </button>
               {on && (
+                <span className="flex shrink-0 flex-col items-end gap-0.5">
                 <input
                   type="text"
                   inputMode="decimal"
                   aria-label="Parte reembolsada"
                   value={picked.get(t.id) ?? ""}
+                  onFocus={() => focus(t.id)}
                   onChange={(e) => {
                     const v = e.target.value.replace(/[^0-9.,]/g, "").slice(0, 10);
                     setPicked((m) => new Map(m).set(t.id, v));
                   }}
                   className="w-20 shrink-0 rounded-xl bg-canvas-soft/50 px-2 py-1.5 text-right text-sm tabular-nums text-ink outline-none ring-2 ring-transparent focus:ring-accent"
                 />
+                {splits.get(t.id) && (
+                  <button type="button" onClick={() => focus(t.id)} className="text-[11px] text-muted">
+                    {splits.get(t.id)!.k > 1 ? `${splits.get(t.id)!.k}/` : "1/"}
+                    {splits.get(t.id)!.n}
+                  </button>
+                )}
+                </span>
               )}
             </li>
           );
@@ -233,7 +270,24 @@ export function ReimburseSheet({
 
       <div className={cn("mt-3 rounded-2xl px-4 py-3 text-sm", over ? "bg-danger/10 text-danger" : "bg-canvas-soft/50 text-ink")}>
         {over
-          ? `As partes somam ${formatCents(total)}, mais do que recebeste.`
+          ? (
+            <>
+              As partes somam {formatCents(total)}, mais do que recebeste.
+              {activeTx && parseAmountToCents(picked.get(activeTx.id) ?? "") > total - income.amountCents && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cur = parseAmountToCents(picked.get(activeTx.id) ?? "");
+                    setPicked((m) => new Map(m).set(activeTx.id, toText(cur - (total - income.amountCents))));
+                  }}
+                  className="mt-2 block w-full rounded-full bg-card-bg px-3 py-2 text-sm font-medium text-ink"
+                >
+                  Pôr {formatCents(parseAmountToCents(picked.get(activeTx.id) ?? "") - (total - income.amountCents))} em{" "}
+                  {activeTx.note || "esta despesa"} (o que sobra)
+                </button>
+              )}
+            </>
+          )
           : covers.length === 0
             ? "Nenhuma despesa escolhida."
             : left > 0
