@@ -1,6 +1,7 @@
 "use client";
 
 import { withShares } from "@/lib/wallet/share";
+import { withoutInvestments } from "@/lib/wallet/invest";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useWallet } from "@/lib/wallet/useWallet";
@@ -33,7 +34,7 @@ export function BudgetsBoard() {
 
   const spentByCat = useMemo(() => {
     const m = new Map<string, number>();
-    for (const t of withShares(transactions)) {
+    for (const t of withoutInvestments(withShares(transactions))) {
       if (t.type !== "expense") continue;
       if (!isInPeriod(t.date, period)) continue;
       m.set(t.category, (m.get(t.category) ?? 0) + t.amountCents);

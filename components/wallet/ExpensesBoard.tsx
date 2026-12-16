@@ -16,6 +16,7 @@ import { CategoriesOverview } from "./CategoriesOverview";
 import { AddTransactionSheet } from "./AddTransactionSheet";
 import { TransactionList } from "./TransactionList";
 import { withShares } from "@/lib/wallet/share";
+import { withoutInvestments } from "@/lib/wallet/invest";
 import { EventsSection } from "./EventsSection";
 import type { Transaction } from "@/lib/wallet/types";
 
@@ -49,7 +50,7 @@ export function ExpensesBoard() {
   );
   // Your share only (reimbursed parts left out), for totals and categories.
   const shares = useMemo(
-    () => withShares(transactions).filter((t) => isInPeriod(t.date, period)),
+    () => withoutInvestments(withShares(transactions)).filter((t) => isInPeriod(t.date, period)),
     [transactions, period]
   );
   const shareById = useMemo(() => new Map(shares.map((t) => [t.id, t.amountCents])), [shares]);

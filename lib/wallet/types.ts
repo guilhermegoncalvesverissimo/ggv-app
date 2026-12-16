@@ -28,6 +28,8 @@ export type Transaction = {
    * their share of a dinner you paid). See lib/wallet/share.ts.
    */
   covers?: Cover[];
+  /** Investment movements: the asset (position) it belongs to. */
+  asset?: string;
   /** Merged into another transaction: hidden, its amount counts there. */
   mergedInto?: string;
   /** View only: the transactions merged into this one (see lib/wallet/merge.ts). */

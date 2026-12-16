@@ -350,6 +350,7 @@ export function useWallet() {
         date?: string;
         eventId?: string | null;
         covers?: Cover[] | null;
+        asset?: string | null;
       }
     ) => {
       // On a merged transaction the amount edited is the total: store only its own part.
@@ -366,6 +367,7 @@ export function useWallet() {
                 note: "note" in patch ? patch.note : t.note,
                 eventId: "eventId" in patch ? patch.eventId ?? undefined : t.eventId,
                 covers: "covers" in patch ? patch.covers ?? undefined : t.covers,
+                asset: "asset" in patch ? patch.asset ?? undefined : t.asset,
               }
             : t
         )

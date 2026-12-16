@@ -27,6 +27,7 @@ export async function PATCH(
     eventId?: string | null;
     covers?: { txId?: unknown; amountCents?: unknown }[] | null;
     mergedInto?: string | null;
+    asset?: string | null;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -50,6 +51,8 @@ export async function PATCH(
   if ("note" in body) patch.note = body.note?.trim() || null;
   if (typeof body.date === "string" && body.date) patch.date = body.date;
   if ("eventId" in body) patch.event_id = body.eventId || null;
+  if ("asset" in body)
+    patch.asset = typeof body.asset === "string" && body.asset.trim() ? body.asset.trim().slice(0, 80) : null;
   if ("mergedInto" in body) {
     const m = body.mergedInto;
     if (m !== null && (typeof m !== "string" || !/^[0-9a-f-]{36}$/i.test(m) || m === id))

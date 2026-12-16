@@ -61,11 +61,15 @@ function Tile({
 export function WalletTiles({
   expenseCents,
   budgetCount,
-  txCount,
+  investedCents,
+  gainCents,
 }: {
   expenseCents: number;
   budgetCount: number;
-  txCount: number;
+  /** Money in investments (buys minus withdrawals). */
+  investedCents: number;
+  /** Current value minus invested, when at least one position has a value. */
+  gainCents: number | null;
 }) {
   const { campaigns, hydrated } = useCashHunters();
   const { subs } = useSubscriptions();
@@ -164,18 +168,26 @@ export function WalletTiles({
         </Tile>
       </div>
 
-      {/* Row 3 - where the balance, the list and the add button live. */}
+      {/* Row 3 */}
       <div className="flex gap-3">
         <Tile
-          href="/finance/despesas#transacoes"
+          href="/finance/investimentos"
           bg={BLUE}
           fg="#ffffff"
           className="justify-between"
         >
-          <div className="text-3xl font-bold leading-none tracking-tight tabular-nums">
-            {txCount}
+          <div>
+            <div className="text-3xl font-bold leading-none tracking-tight tabular-nums">
+              {formatCents(investedCents, { noCents: investedCents >= 100000 })}
+            </div>
+            {gainCents != null && gainCents !== 0 && (
+              <div className="mt-1.5 text-xs font-bold tabular-nums opacity-80">
+                {formatCents(gainCents, { signed: true })}
+                {investedCents > 0 ? ` (${gainCents > 0 ? "+" : ""}${((gainCents / investedCents) * 100).toFixed(1).replace(".", ",")}%)` : ""}
+              </div>
+            )}
           </div>
-          <div className="text-sm font-bold">Transações</div>
+          <div className="text-sm font-bold">Investido</div>
         </Tile>
 
         <Tile

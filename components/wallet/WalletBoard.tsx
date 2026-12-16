@@ -1,10 +1,13 @@
 "use client";
 
 import { withShares } from "@/lib/wallet/share";
+import { withoutInvestments } from "@/lib/wallet/invest";
 import { useMemo, useState } from "react";
 import { useWallet } from "@/lib/wallet/useWallet";
 import { type Period, currentMonth, isInPeriod } from "@/lib/wallet/period";
 import { WalletTiles } from "./WalletTiles";
+import { useAssets } from "@/lib/wallet/useAssets";
+import { positions, totals } from "@/lib/wallet/portfolio";
 
 /**
  * The wallet landing page is the tile carousel and nothing else.
@@ -21,18 +24,22 @@ export function WalletBoard() {
 
   const expense = useMemo(() => {
     let sum = 0;
-    for (const t of withShares(transactions)) {
+    for (const t of withoutInvestments(withShares(transactions))) {
       if (!isInPeriod(t.date, period)) continue;
       if (t.type === "expense") sum += t.amountCents;
     }
     return sum;
   }, [transactions, period]);
 
+  const { assets } = useAssets();
+  const portfolio = useMemo(() => totals(positions(transactions, assets)), [transactions, assets]);
+
   return (
     <WalletTiles
       expenseCents={hydrated ? expense : 0}
       budgetCount={budgets.length}
-      txCount={transactions.length}
+      investedCents={hydrated ? portfolio.invested : 0}
+      gainCents={portfolio.valuedCount > 0 ? portfolio.gain : null}
     />
   );
 }

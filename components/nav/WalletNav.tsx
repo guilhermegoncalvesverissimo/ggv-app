@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Bitcoin, Briefcase, HandCoins, PieChart, Repeat, Target, TrendingDown } from "lucide-react";
+import { Bitcoin, Briefcase, HandCoins, LineChart, PieChart, Repeat, Target, TrendingDown } from "lucide-react";
 import { setNavContext } from "@/lib/nav/context";
 
 // In the Wallet the phone nav becomes the Wallet's own bar: its icon is the
@@ -11,6 +11,7 @@ const PAGES = [
   { id: "salario", name: "Salário", icon: Briefcase, href: "/finance/salario" },
   { id: "despesas", name: "Despesas", icon: TrendingDown, href: "/finance/despesas" },
   { id: "acertos", name: "Acertos", icon: HandCoins, href: "/finance/acertos" },
+  { id: "investimentos", name: "Investimentos", icon: LineChart, href: "/finance/investimentos" },
   { id: "subscricoes", name: "Subscrições", icon: Repeat, href: "/finance/subscricoes" },
   { id: "orcamentos", name: "Orçamentos", icon: PieChart, href: "/finance/budgets" },
   { id: "emprestimo", name: "Empréstimo", icon: Bitcoin, href: "/finance/emprestimo" },

@@ -1,6 +1,7 @@
 "use client";
 
 import { withShares } from "@/lib/wallet/share";
+import { withoutInvestments } from "@/lib/wallet/invest";
 import Link from "next/link";
 import { ChevronRight, Target } from "lucide-react";
 import { categoryById } from "@/lib/wallet/categories";
@@ -27,7 +28,7 @@ export function BudgetsCard({
   const spentByCat = new Map<string, number>();
   if (budgets.length > 0) {
     const set = new Set(budgets.map((b) => b.category));
-    for (const t of withShares(transactions)) {
+    for (const t of withoutInvestments(withShares(transactions))) {
       if (t.type !== "expense") continue;
       if (!set.has(t.category)) continue;
       if (!isInPeriod(t.date, period)) continue;
