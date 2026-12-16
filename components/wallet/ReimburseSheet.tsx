@@ -124,8 +124,11 @@ export function ReimburseSheet({
     <Sheet open={open} onClose={onClose}>
       <h2 className="px-1 text-lg font-semibold tracking-tight">Reembolso de despesas</h2>
       <p className="px-1 pt-1 text-sm text-muted">
-        Recebeste {formatCents(income.amountCents)}. Escolhe as despesas que este dinheiro paga: nas categorias passa a
-        contar só a tua parte.
+        Recebeste {formatCents(income.amountCents)}
+        {(income.covers?.length ?? 0) > 0
+          ? `, dos quais ${formatCents(income.covers!.reduce((s, c) => s + c.amountCents, 0))} já estão associados.`
+          : "."}{" "}
+        Escolhe as despesas que este dinheiro paga: nas categorias passa a contar só a tua parte.
       </p>
 
       <div className="mt-3 space-y-1.5">

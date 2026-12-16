@@ -214,7 +214,11 @@ export function SwipeableTxRow({
           </span>
           {shareCents !== undefined && shareCents !== tx.amountCents && (
             <span className="block text-[11px] tabular-nums text-muted">
-              {tx.type === "income" ? "reembolso" : `tua parte ${formatCents(shareCents)}`}
+              {tx.type === "income"
+                ? shareCents > 0
+                  ? `${formatCents(tx.amountCents - shareCents)} em acertos`
+                  : "tudo em acertos"
+                : `tua parte ${formatCents(shareCents)}`}
             </span>
           )}
         </span>
