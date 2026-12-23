@@ -324,6 +324,7 @@ export function useWallet() {
             note: tx.note,
             date: tx.date,
             eventId: tx.eventId ?? undefined,
+            splitOf: tx.splitOf && !tx.splitOf.startsWith("temp_") ? tx.splitOf : undefined,
           });
           setTransactions((prev) =>
             prev.map((t) => (t.id === optimistic.id ? created : t))
@@ -368,6 +369,12 @@ export function useWallet() {
                 eventId: "eventId" in patch ? patch.eventId ?? undefined : t.eventId,
                 covers: "covers" in patch ? patch.covers ?? undefined : t.covers,
                 asset: "asset" in patch ? patch.asset ?? undefined : t.asset,
+                edited:
+                  t.edited ||
+                  ["accountId", "type", "amountCents", "category", "note", "date"].some(
+                    (k) => k in patch && (patch as Record<string, unknown>)[k] !== (t as Record<string, unknown>)[k]
+                  ) ||
+                  undefined,
               }
             : t
         )

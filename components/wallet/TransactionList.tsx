@@ -40,6 +40,8 @@ export function TransactionList({
   const [merging, setMerging] = useState(false);
   const picked = picking ? transactions.filter((t) => picking.has(t.id)) : [];
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  // Transactions that were divided (some part points at them).
+  const splitRoots = useMemo(() => new Set(transactions.map((t) => t.splitOf).filter(Boolean)), [transactions]);
   const ordered = useMemo(
     () =>
       [...transactions].sort(
@@ -122,6 +124,7 @@ export function TransactionList({
               }}
               onTap={() => onEdit(tx)}
               shareCents={shares ? (shares.get(tx.id) ?? 0) : undefined}
+              split={!!tx.splitOf || splitRoots.has(tx.id)}
             />
             )
           )}

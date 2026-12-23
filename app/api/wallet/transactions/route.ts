@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     note?: string;
     date?: string;
     eventId?: string;
+    splitOf?: string;
     createdAt?: number;
   };
   try {
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
       date: body.date,
       // Only sent when set, so inserts keep working before 0012 is applied.
       ...(body.eventId ? { event_id: body.eventId } : {}),
+      // Only sent when set, so inserts keep working before 0026 is applied.
+      ...(body.splitOf && /^[0-9a-f-]{36}$/i.test(body.splitOf) ? { split_of: body.splitOf } : {}),
       ...(body.createdAt
         ? { created_at: new Date(body.createdAt).toISOString() }
         : {}),
@@ -74,6 +77,7 @@ export async function POST(req: Request) {
     note: data.note ?? undefined,
     date: data.date,
     eventId: data.event_id ?? undefined,
+    splitOf: data.split_of ?? undefined,
     createdAt: new Date(data.created_at).getTime(),
   };
   return NextResponse.json({ transaction }, { status: 201 });

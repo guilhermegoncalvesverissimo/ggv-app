@@ -28,6 +28,10 @@ export type Transaction = {
    * their share of a dinner you paid). See lib/wallet/share.ts.
    */
   covers?: Cover[];
+  /** A part made by "Dividir": the transaction it was split from. */
+  splitOf?: string;
+  /** Changed in the app after it was created (amount, category, date…). */
+  edited?: boolean;
   /** Investment movements: the asset (position) it belongs to. */
   asset?: string;
   /** Merged into another transaction: hidden, its amount counts there. */

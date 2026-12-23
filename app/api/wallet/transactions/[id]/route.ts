@@ -76,14 +76,29 @@ export async function PATCH(
     patch.covers = list.length ? list : null;
   }
 
+  // A real change to the movement itself (not links like merges or
+  // reimbursements) marks it as edited. The form sends every field, so
+  // compare with what's stored.
+  const own = ["account_id", "type", "amount_cents", "category", "note", "date"].filter((k) => k in patch);
+  if (own.length) {
+    const { data: cur } = await sb.from("ggv_transactions").select(own.join(",")).eq("id", id).single();
+    const row = (cur ?? {}) as unknown as Record<string, unknown>;
+    if (cur && own.some((k) => (row[k] ?? null) !== (patch[k] ?? null))) patch.edited_at = new Date().toISOString();
+  }
+
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
 
-  const { error } = await sb
+  let { error } = await sb
     .from("ggv_transactions")
     .update(patch)
     .eq("id", id);
+  // Before 0026 there's no edited_at column: save the change without the mark.
+  if (error && /edited_at/.test(error.message) && "edited_at" in patch) {
+    delete patch.edited_at;
+    ({ error } = await sb.from("ggv_transactions").update(patch).eq("id", id));
+  }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

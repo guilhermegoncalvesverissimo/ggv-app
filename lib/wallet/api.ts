@@ -121,6 +121,7 @@ export async function createTransaction(input: {
   note?: string;
   date: string;
   eventId?: string;
+  splitOf?: string;
   createdAt?: number;
 }): Promise<Transaction> {
   const json = await api<{ transaction: Transaction }>(

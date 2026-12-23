@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Split } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { type Category, categoriesFor } from "@/lib/wallet/categories";
-import { parseAmountToCents, todayIso } from "@/lib/wallet/format";
+import { formatCents, parseAmountToCents, todayIso } from "@/lib/wallet/format";
+import { categoryById } from "@/lib/wallet/categories";
 import type { Account, Cover, Transaction, TxType, WalletEvent } from "@/lib/wallet/types";
 import { singleEmoji } from "@/lib/emoji";
 import { SplitTransactionSheet } from "./SplitTransactionSheet";
@@ -21,6 +22,8 @@ type TxPayload = {
   eventId?: string | null;
   /** Income: the expenses it pays back (null clears). */
   covers?: Cover[] | null;
+  /** New part made by "Dividir": the transaction it came from. */
+  splitOf?: string;
 };
 
 export function AddTransactionSheet({
@@ -161,9 +164,9 @@ export function AddTransactionSheet({
     <>
     <Sheet open={open} onClose={onClose}>
       {editing && (
-        <div className="flex items-center justify-between gap-4 px-1 pb-3">
+        <div className="flex items-center justify-between gap-3 whitespace-nowrap px-1 pb-3">
           <h2 className="mr-auto text-base font-semibold tracking-tight">
-            Editar transação
+            Editar
           </h2>
           {onEdit && transactions && editing.type === "income" && (
             <button
@@ -217,6 +220,40 @@ export function AddTransactionSheet({
           )}
         </div>
       )}
+      {/* Split history: every part of the transaction this one belongs to. */}
+      {editing && transactions && (() => {
+        const root = editing.splitOf ?? editing.id;
+        const parts = transactions
+          .filter((t) => t.id === root || t.splitOf === root)
+          .sort((a, b) => (a.id === root ? -1 : b.id === root ? 1 : a.createdAt - b.createdAt));
+        if (parts.length < 2) return null;
+        const total = parts.reduce((s, t) => s + t.amountCents, 0);
+        return (
+          <div className="mb-3 rounded-2xl bg-canvas-soft/50 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+              <Split className="h-3.5 w-3.5" /> Dividida em {parts.length} · {formatCents(total)} no banco
+            </p>
+            <ul className="mt-2 space-y-1">
+              {parts.map((t) => {
+                const cat = categoryById(t.category);
+                return (
+                  <li
+                    key={t.id}
+                    className={`flex items-center gap-2 rounded-xl px-2 py-1 text-sm ${t.id === editing.id ? "bg-card-bg font-semibold" : ""}`}
+                  >
+                    <span className="shrink-0">{cat?.emoji ?? "❓"}</span>
+                    <span className="min-w-0 flex-1 truncate text-ink">
+                      {cat?.label ?? "Outras"}
+                      {t.note ? <span className="font-normal text-muted"> · {t.note}</span> : null}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-ink">{formatCents(t.amountCents)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })()}
       {/* Type toggle */}
       <div className="flex rounded-full bg-canvas-soft/40 p-1">
         {(["expense", "income"] as TxType[]).map((t) => (
@@ -257,7 +294,12 @@ export function AddTransactionSheet({
               setAmount(e.target.value.replace(/[^0-9.,]/g, "").slice(0, 10))
             }
             placeholder="0,00"
-            className="w-40 bg-transparent text-center text-5xl font-semibold tracking-tight tabular-nums text-ink outline-none placeholder:text-muted-soft/50"
+            // Grows with the number (1000,00 used to be cut off) and shrinks
+            // the font for long amounts so it always fits.
+            style={{ width: `${Math.max(4, (amount || "0,00").length) + 0.6}ch` }}
+            className={`min-w-0 max-w-[80%] bg-transparent text-center font-semibold tracking-tight tabular-nums text-ink outline-none placeholder:text-muted-soft/50 ${
+              amount.length > 8 ? "text-4xl" : "text-5xl"
+            }`}
           />
         </div>
 

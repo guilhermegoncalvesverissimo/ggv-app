@@ -18,6 +18,8 @@ type Payload = {
   note?: string;
   date: string;
   eventId?: string | null;
+  /** The transaction a new part was split from (kept as history). */
+  splitOf?: string;
 };
 
 /**
@@ -87,7 +89,15 @@ export function SplitTransactionSheet({
     };
     onEdit(tx.id, { ...base, amountCents: first, category: parts[0].category, note: noteFor(parts[0]) });
     parts.slice(1).forEach((p, i) =>
-      onAdd({ ...base, eventId: tx.eventId, amountCents: cents[i + 1], category: p.category, note: noteFor(p) })
+      onAdd({
+        ...base,
+        eventId: tx.eventId,
+        amountCents: cents[i + 1],
+        category: p.category,
+        note: noteFor(p),
+        // Parts of a part still point at the very first transaction.
+        splitOf: tx.splitOf ?? tx.id,
+      })
     );
     onClose();
   };

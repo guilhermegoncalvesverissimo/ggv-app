@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { PencilLine, Split, Trash2 } from "lucide-react";
 import { categoryById } from "@/lib/wallet/categories";
 import { formatCents, formatDateRelative } from "@/lib/wallet/format";
 import type { Account, Transaction } from "@/lib/wallet/types";
@@ -23,10 +23,13 @@ export function SwipeableTxRow({
   onDelete,
   onTap,
   shareCents,
+  split,
 }: {
   tx: Transaction;
   /** Your share when part of it was paid back (shown under the amount). */
   shareCents?: number;
+  /** Part of a split (it was divided, or came from dividing another). */
+  split?: boolean;
   account: Account | undefined;
   showAccountBadge: boolean;
   isOpen: boolean;
@@ -191,8 +194,10 @@ export function SwipeableTxRow({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium text-ink">
-            {cat?.label ?? "Outras"}
+          <div className="flex items-center gap-1.5 text-sm font-medium text-ink">
+            <span className="truncate">{cat?.label ?? "Outras"}</span>
+            {split && <Split className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Dividida" />}
+            {tx.edited && <PencilLine className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Editada" />}
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <span>{formatDateRelative(tx.date)}</span>
