@@ -54,7 +54,12 @@ export function ExpensesBoard() {
     () => withoutInvestments(withShares(transactions)).filter((t) => isInPeriod(t.date, period)),
     [transactions, period]
   );
-  const shareById = useMemo(() => new Map(shares.map((t) => [t.id, t.amountCents])), [shares]);
+  // Your share of every movement in the list (investments included: they're
+  // only left out of the totals, not shown as worth nothing).
+  const shareById = useMemo(
+    () => new Map(withShares(transactions).map((t) => [t.id, t.amountCents])),
+    [transactions]
+  );
   const byId = useMemo(() => new Map(transactions.map((t) => [t.id, t])), [transactions]);
   // Editing always starts from the real movement, never the share.
   const editReal = (t: Transaction) => setEditingTx(byId.get(t.id) ?? t);
