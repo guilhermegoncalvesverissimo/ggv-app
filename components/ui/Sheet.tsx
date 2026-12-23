@@ -69,10 +69,14 @@ export function Sheet({
         open ? "pointer-events-auto" : "pointer-events-none"
       }`}
     >
+      {/* The dimmed backdrop only has a colour while open. Kept transparent
+          (and invisible) when closed: iOS 26 tints the status bar from fixed
+          elements at the top of the screen and ignores their opacity, so a
+          closed sheet's backdrop greyed the strip behind the clock. */}
       <div
         onClick={onClose}
-        className={`absolute inset-0 bg-elevated/40 transition-opacity ${
-          open ? "opacity-100" : "opacity-0"
+        className={`absolute inset-0 transition-[background-color,visibility] duration-300 ${
+          open ? "visible bg-elevated/40" : "invisible bg-transparent"
         }`}
       />
       <div
