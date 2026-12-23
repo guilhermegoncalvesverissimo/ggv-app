@@ -443,6 +443,36 @@ export function useWallet() {
     [scheduleReconcile]
   );
 
+  /**
+   * Links transactions as the parts of one split (for splits made before the
+   * link was kept): the others point at `rootId`. null unlinks every part.
+   */
+  const linkSplit = useCallback(
+    (rootId: string, partIds: string[] | null) => {
+      const raw = rawRef.current;
+      const ids =
+        partIds === null
+          ? raw.filter((t) => t.splitOf === rootId).map((t) => t.id)
+          : partIds.filter((x) => x !== rootId && !x.startsWith("temp_"));
+      if (ids.length === 0 || rootId.startsWith("temp_")) return;
+      const to = partIds === null ? undefined : rootId;
+      setTransactions((prev) =>
+        prev.map((t) =>
+          ids.includes(t.id) ? { ...t, splitOf: to } : t.id === rootId && to ? { ...t, splitOf: undefined } : t
+        )
+      );
+      void (async () => {
+        try {
+          for (const x of ids) await patchTransaction(x, { splitOf: to ?? null });
+          if (to) await patchTransaction(rootId, { splitOf: null });
+        } catch {
+          scheduleReconcile();
+        }
+      })();
+    },
+    [scheduleReconcile]
+  );
+
   /** Undoes a merge: everything folded into `mainId` shows on its own again. */
   const unmergeTransaction = useCallback(
     (mainId: string) => {
@@ -626,6 +656,7 @@ export function useWallet() {
     removeTransaction,
     mergeTransactions,
     unmergeTransaction,
+    linkSplit,
     setBudget,
     addCategory,
     removeCategory,

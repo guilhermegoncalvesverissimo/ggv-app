@@ -36,6 +36,7 @@ export function ExpensesBoard() {
     removeTransaction,
     mergeTransactions,
     unmergeTransaction,
+    linkSplit,
     addCategory,
     events,
     addEvent,
@@ -129,6 +130,7 @@ export function ExpensesBoard() {
         onDelete={removeTransaction}
         shares={shareById}
         onMerge={mergeTransactions}
+        onLinkSplit={linkSplit}
       />
 
       <button
@@ -160,6 +162,7 @@ export function ExpensesBoard() {
         editing={editingTx}
         transactions={transactions}
         onUnmerge={unmergeTransaction}
+        onUnlinkSplit={(root) => linkSplit(root, null)}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

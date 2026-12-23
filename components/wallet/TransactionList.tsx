@@ -22,10 +22,13 @@ export function TransactionList({
   onDelete,
   shares,
   onMerge,
+  onLinkSplit,
 }: {
   transactions: Transaction[];
   /** When given, the list offers "Juntar" (pick several, join into one). */
   onMerge?: (mainId: string, otherIds: string[], patch: { category: string; note?: string; date: string }) => void;
+  /** Links the picked ones as the parts of one split (the biggest is the original). */
+  onLinkSplit?: (rootId: string, partIds: string[]) => void;
   /** Your share of each movement, by id (reimbursed parts left out). */
   shares?: Map<string, number>;
   accounts: Account[];
@@ -63,12 +66,14 @@ export function TransactionList({
             onClick={() => setPicking((p) => (p ? null : new Set()))}
             className="rounded-full bg-canvas-soft/60 px-3 py-1 text-xs font-semibold text-ink"
           >
-            {picking ? "Cancelar" : "Juntar"}
+            {picking ? "Cancelar" : "Selecionar"}
           </button>
         )}
       </div>
       {picking && (
-        <p className="px-5 pb-2 text-xs text-muted">Escolhe as transações que queres juntar numa só.</p>
+        <p className="px-5 pb-2 text-xs text-muted">
+          Escolhe as transações para as juntar numa só, ou para as ligar como partes de uma divisão.
+        </p>
       )}
       {ordered.length === 0 ? (
         <p className="px-5 pb-5 pt-1 text-sm text-muted">Sem transações neste período.</p>
@@ -148,6 +153,23 @@ export function TransactionList({
           >
             Juntar {picking.size} transações
           </button>
+          {onLinkSplit && (
+            <button
+              type="button"
+              onClick={() => {
+                // The biggest part stands for the original movement.
+                const root = [...picked].sort((a, b) => b.amountCents - a.amountCents)[0];
+                onLinkSplit(
+                  root.id,
+                  picked.map((t) => t.id)
+                );
+                setPicking(null);
+              }}
+              className="mt-2 w-full rounded-full bg-canvas-soft/60 px-4 py-3 text-sm font-medium text-ink"
+            >
+              São partes de uma divisão
+            </button>
+          )}
         </div>
       )}
       {onMerge && (

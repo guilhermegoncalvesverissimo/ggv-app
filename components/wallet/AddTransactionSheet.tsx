@@ -41,6 +41,7 @@ export function AddTransactionSheet({
   defaultEventId,
   transactions,
   onUnmerge,
+  onUnlinkSplit,
 }: {
   open: boolean;
   onClose: () => void;
@@ -67,6 +68,8 @@ export function AddTransactionSheet({
   transactions?: Transaction[];
   /** Splits a merged transaction back into the ones it joined. */
   onUnmerge?: (id: string) => void;
+  /** Forgets that these transactions are parts of one split (amounts stay). */
+  onUnlinkSplit?: (rootId: string) => void;
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -230,9 +233,20 @@ export function AddTransactionSheet({
         const total = parts.reduce((s, t) => s + t.amountCents, 0);
         return (
           <div className="mb-3 rounded-2xl bg-canvas-soft/50 p-3">
-            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
-              <Split className="h-3.5 w-3.5" /> Dividida em {parts.length} · {formatCents(total)} no banco
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+                <Split className="h-3.5 w-3.5" /> Dividida em {parts.length} · {formatCents(total)} no banco
+              </p>
+              {onUnlinkSplit && (
+                <button
+                  type="button"
+                  onClick={() => onUnlinkSplit(root)}
+                  className="shrink-0 text-xs font-medium text-muted underline"
+                >
+                  Desligar
+                </button>
+              )}
+            </div>
             <ul className="mt-2 space-y-1">
               {parts.map((t) => {
                 const cat = categoryById(t.category);

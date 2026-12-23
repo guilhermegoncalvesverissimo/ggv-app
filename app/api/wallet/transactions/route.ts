@@ -46,9 +46,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { data, error } = await sb
-    .from("ggv_transactions")
-    .insert({
+  const row: Record<string, unknown> = {
       account_id: body.accountId,
       type: body.type,
       amount_cents: Math.round(body.amountCents),
@@ -62,9 +60,13 @@ export async function POST(req: Request) {
       ...(body.createdAt
         ? { created_at: new Date(body.createdAt).toISOString() }
         : {}),
-    })
-    .select()
-    .single();
+  };
+  let { data, error } = await sb.from("ggv_transactions").insert(row).select().single();
+  // Before 0026 there is no split_of column: keep the part, without the link.
+  if (error && /split_of/.test(error.message) && "split_of" in row) {
+    delete row.split_of;
+    ({ data, error } = await sb.from("ggv_transactions").insert(row).select().single());
+  }
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
