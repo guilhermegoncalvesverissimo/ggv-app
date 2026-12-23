@@ -16,6 +16,13 @@ export const ACCOUNT_COLORS = [
   "#7c3aed", // purple
   "#d946ef", // fuchsia
   "#ec4899", // pink
+  "#9f1239", // bordeaux
+  "#7c4a1e", // brown
+  "#a16207", // caramel
+  "#c8a97e", // beige
+  "#65741f", // olive
+  "#166534", // dark green
+  "#1e3a8a", // navy
 ] as const;
 
 export const DEFAULT_ACCOUNT_COLOR = ACCOUNT_COLORS[0];

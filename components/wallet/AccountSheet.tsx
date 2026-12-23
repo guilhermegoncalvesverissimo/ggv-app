@@ -1,9 +1,10 @@
 "use client";
 
+import { ColorSwatches } from "@/components/ui/ColorSwatches";
 import { useEffect, useState } from "react";
 import { Plus, Check, ChevronLeft } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
-import { ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR } from "@/lib/wallet/colors";
+import { DEFAULT_ACCOUNT_COLOR } from "@/lib/wallet/colors";
 import type { Account } from "@/lib/wallet/types";
 import { singleEmoji } from "@/lib/emoji";
 
@@ -106,23 +107,7 @@ export function AccountSheet({
                 Cor
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
-                {ACCOUNT_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setColor(c)}
-                    aria-label={`Cor ${c}`}
-                    className={`relative h-9 w-9 rounded-full transition active:scale-95 ${
-                      color === c ? "ring-2 ring-ink ring-offset-2" : ""
-                    }`}
-                    // Inset outline: the black swatch vanished on dark backgrounds.
-                style={{ background: c, boxShadow: "inset 0 0 0 1px rgba(127,127,127,0.4)" }}
-                  >
-                    {color === c && (
-                      <Check className="absolute inset-0 m-auto h-4 w-4 text-white" />
-                    )}
-                  </button>
-                ))}
+                <ColorSwatches value={color} onChange={setColor} size={36} />
               </div>
             </div>
 

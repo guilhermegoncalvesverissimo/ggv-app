@@ -1,11 +1,10 @@
 "use client";
 
+import { ColorSwatches } from "@/components/ui/ColorSwatches";
 import { useState } from "react";
-import { Check } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { DeleteRow, Field, SheetActions, inputCls } from "@/components/viagens/fields";
 import { singleEmoji } from "@/lib/emoji";
-import { ACCOUNT_COLORS } from "@/lib/wallet/colors";
 import { parseAmountToCents } from "@/lib/wallet/format";
 import { CYCLE_NAME, type Cycle, type IncomeSource, type IncomeInput } from "@/lib/income/types";
 import type { Account } from "@/lib/wallet/types";
@@ -196,18 +195,7 @@ export function IncomeSheet({
         <div>
           <span className="block text-xs font-medium uppercase tracking-wide text-muted">Cor</span>
           <div className="mt-2 flex flex-wrap gap-2">
-            {ACCOUNT_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                aria-label={`Cor ${c}`}
-                className={`relative h-8 w-8 rounded-full transition active:scale-95 ${color === c ? "ring-2 ring-ink ring-offset-2" : ""}`}
-                style={{ background: c, boxShadow: "inset 0 0 0 1px rgba(127,127,127,0.4)" }}
-              >
-                {color === c && <Check className="absolute inset-0 m-auto h-4 w-4 text-white" />}
-              </button>
-            ))}
+            <ColorSwatches value={color} onChange={setColor} />
           </div>
         </div>
 
