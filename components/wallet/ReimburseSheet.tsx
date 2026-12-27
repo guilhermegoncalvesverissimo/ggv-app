@@ -6,6 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { categoryById } from "@/lib/wallet/categories";
 import { formatCents, parseAmountToCents } from "@/lib/wallet/format";
 import { coveredById } from "@/lib/wallet/share";
+import { debtStatus, personKey, samePerson } from "@/lib/wallet/debts";
 import type { Cover, Transaction } from "@/lib/wallet/types";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,8 @@ export function ReimburseSheet({
   // whose amount was tapped). Each keeps its own split.
   const [active, setActive] = useState<string | null>(null);
   const [splits, setSplits] = useState<Map<string, { n: number; k: number }>>(new Map());
+  // "Paguei eu" expenses: whose money this is, by expense id.
+  const [persons, setPersons] = useState<Map<string, string>>(new Map());
   const [showAll, setShowAll] = useState(false);
 
   const key = open && income ? income.id : null;
@@ -56,6 +59,7 @@ export function ReimburseSheet({
       setPayers(1);
       setActive(null);
       setSplits(new Map());
+      setPersons(new Map((income.covers ?? []).filter((c) => c.person).map((c) => [c.txId, c.person!])));
     }
   }
 
@@ -71,9 +75,12 @@ export function ReimburseSheet({
         return picked.has(t.id) || showAll || (d <= at + 3 * DAY && d >= at - 45 * DAY);
       })
       .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt))
+      // "Paguei eu" expenses someone still owes come first.
+      .sort((a, b) => Number(!!b.debtors?.length) - Number(!!a.debtors?.length))
       .slice(0, showAll ? 200 : 60);
   }, [income, transactions, picked, showAll]);
 
+  const others = useMemo(() => transactions.filter((t) => t.id !== income?.id), [transactions, income]);
   // What other reimbursements already cover of each expense.
   const elsewhere = useMemo(
     () => coveredById(transactions.filter((t) => t.id !== income?.id)),
@@ -88,6 +95,13 @@ export function ReimburseSheet({
     const free = Math.max(0, t.amountCents - (elsewhere.get(t.id) ?? 0));
     return Math.min(free, Math.ceil(t.amountCents / n) * k);
   };
+  // Who owes on a "Paguei eu" expense, not counting this income's own links.
+  const owingOf = (t: Transaction) => (t.debtors?.length ? debtStatus(t, others) : []);
+  const pickPerson = (t: Transaction, name: string) => {
+    const d = owingOf(t).find((x) => x.name === name);
+    setPersons((m) => new Map(m).set(t.id, name));
+    if (d) setPicked((m) => new Map(m).set(t.id, toText(Math.max(0, d.amountCents - d.paidCents) || d.amountCents)));
+  };
   const toggle = (t: Transaction) => {
     if (picked.has(t.id)) {
       setPicked((m) => {
@@ -96,6 +110,20 @@ export function ReimburseSheet({
         return n;
       });
       if (active === t.id) setActive(null);
+      return;
+    }
+    // A "Paguei eu" expense: the money is someone's part. Guess who from the
+    // movement's note, else the first one still owing.
+    const owing = owingOf(t);
+    if (owing.length) {
+      const note = personKey((income?.note ?? "").replace(/^\s*mb ?way\s*[·:\-–]?\s*/i, ""));
+      const who =
+        owing.find((d) => samePerson(d.name, note) || (note && note.includes(personKey(d.name)))) ??
+        owing.find((d) => !d.paid) ??
+        owing[0];
+      setPersons((m) => new Map(m).set(t.id, who.name));
+      setPicked((m) => new Map(m).set(t.id, toText(Math.max(0, who.amountCents - who.paidCents) || who.amountCents)));
+      setActive(t.id);
       return;
     }
     // A newly ticked expense takes the counters as they are and becomes the one they edit.
@@ -134,7 +162,11 @@ export function ReimburseSheet({
   const activeTx = active && picked.has(active) ? transactions.find((x) => x.id === active) : undefined;
 
   const covers: Cover[] = [...picked.entries()]
-    .map(([txId, v]) => ({ txId, amountCents: parseAmountToCents(v) }))
+    .map(([txId, v]) => ({
+      txId,
+      amountCents: parseAmountToCents(v),
+      ...(persons.get(txId) ? { person: persons.get(txId) } : {}),
+    }))
     .filter((c) => Number.isFinite(c.amountCents) && c.amountCents > 0);
   const total = covers.reduce((s, c) => s + c.amountCents, 0);
   const over = total > income.amountCents;
@@ -151,6 +183,9 @@ export function ReimburseSheet({
         Escolhe as despesas que este dinheiro paga: nas categorias passa a contar só a tua parte.
       </p>
 
+      {/* The counters split ordinary expenses; a "Paguei eu" one already knows who owes what. */}
+      {!activeTx?.debtors?.length && (
+        <>
       <p className="mt-3 px-1 text-xs text-muted">
         {activeTx
           ? `A dividir: ${activeTx.note || categoryById(activeTx.category)?.label || "despesa"}`
@@ -203,6 +238,9 @@ export function ReimburseSheet({
       </div>
       </div>
 
+        </>
+      )}
+
       <ul className="mt-2 divide-y divide-card-border">
         {candidates.map((t) => {
           const on = picked.has(t.id);
@@ -210,8 +248,9 @@ export function ReimburseSheet({
           return (
             <li
               key={t.id}
-              className={cn("-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5", on && active === t.id && "bg-canvas-soft/60")}
+              className={cn("-mx-2 rounded-2xl px-2 py-2.5", on && active === t.id && "bg-canvas-soft/60")}
             >
+              <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => toggle(t)}
@@ -233,6 +272,7 @@ export function ReimburseSheet({
                   <span className="block text-xs text-muted">
                     {shortDate(t.date)} · {formatCents(t.amountCents)}
                     {elsewhere.get(t.id) ? ` · já reembolsado ${formatCents(elsewhere.get(t.id)!)}` : ""}
+                    {t.debtors?.length ? " · paguei eu" : ""}
                   </span>
                 </span>
               </button>
@@ -258,6 +298,26 @@ export function ReimburseSheet({
                 )}
                 </span>
               )}
+              </div>
+              {on && t.debtors?.length ? (
+                <div className="mt-2 flex flex-wrap gap-1.5 pl-9">
+                  <span className="w-full text-[11px] text-muted">De quem é este dinheiro?</span>
+                  {owingOf(t).map((d) => (
+                    <button
+                      key={d.name}
+                      type="button"
+                      onClick={() => pickPerson(t, d.name)}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 text-xs font-medium",
+                        persons.get(t.id) === d.name ? "bg-elevated text-white" : "bg-canvas-soft/60 text-ink",
+                        d.paid && persons.get(t.id) !== d.name && "opacity-50"
+                      )}
+                    >
+                      {d.name} · {d.paid ? "já pagou" : formatCents(d.amountCents - d.paidCents)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </li>
           );
         })}

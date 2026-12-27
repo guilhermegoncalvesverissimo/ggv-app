@@ -6,6 +6,7 @@ import { categoryById } from "@/lib/wallet/categories";
 import { formatCents, formatDateRelative } from "@/lib/wallet/format";
 import { cn } from "@/lib/utils";
 import { MergeSheet } from "./MergeSheet";
+import { DebtorsList } from "./DebtorsList";
 import { periodLabel, type Period } from "@/lib/wallet/period";
 import type { Account, Transaction } from "@/lib/wallet/types";
 import { SwipeableTxRow } from "./SwipeableTxRow";
@@ -23,12 +24,18 @@ export function TransactionList({
   shares,
   onMerge,
   onLinkSplit,
+  onShared,
+  allTransactions,
 }: {
   transactions: Transaction[];
   /** When given, the list offers "Juntar" (pick several, join into one). */
   onMerge?: (mainId: string, otherIds: string[], patch: { category: string; note?: string; date: string }) => void;
   /** Links the picked ones as the parts of one split (the biggest is the original). */
   onLinkSplit?: (rootId: string, partIds: string[]) => void;
+  /** "Paguei eu" on an expense (swipe action, and editing who owes you). */
+  onShared?: (tx: Transaction) => void;
+  /** Every transaction, to know who already paid back (reimbursements can be in other months). */
+  allTransactions?: Transaction[];
   /** Your share of each movement, by id (reimbursed parts left out). */
   shares?: Map<string, number>;
   accounts: Account[];
@@ -130,6 +137,12 @@ export function TransactionList({
               onTap={() => onEdit(tx)}
               shareCents={shares ? (shares.get(tx.id) ?? 0) : undefined}
               split={!!tx.splitOf || splitRoots.has(tx.id)}
+              onShared={onShared && tx.type === "expense" ? () => onShared(tx) : undefined}
+              footer={
+                tx.debtors?.length && onShared ? (
+                  <DebtorsList expense={tx} all={allTransactions ?? transactions} onEdit={() => onShared(tx)} />
+                ) : undefined
+              }
             />
             )
           )}

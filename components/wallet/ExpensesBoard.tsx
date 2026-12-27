@@ -15,6 +15,7 @@ import { PeriodSelector } from "./PeriodSelector";
 import { CategoriesOverview } from "./CategoriesOverview";
 import { AddTransactionSheet } from "./AddTransactionSheet";
 import { TransactionList } from "./TransactionList";
+import { SharedExpenseSheet } from "./SharedExpenseSheet";
 import { withShares } from "@/lib/wallet/share";
 import { withoutInvestments } from "@/lib/wallet/invest";
 import { EventsSection } from "./EventsSection";
@@ -44,6 +45,16 @@ export function ExpensesBoard() {
   const [period, setPeriod] = useState<Period>(() => currentMonth());
   const [addTxOpen, setAddTxOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [sharing, setSharing] = useState<Transaction | null>(null);
+  // Names to offer in "Paguei eu": people who owed you or paid you back before.
+  const knownNames = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const t of transactions) {
+      for (const d of t.debtors ?? []) seen.set(d.name.toLowerCase(), d.name);
+      for (const c of t.covers ?? []) if (c.person) seen.set(c.person.toLowerCase(), c.person);
+    }
+    return [...seen.values()];
+  }, [transactions]);
 
   const filtered = useMemo(
     () => transactions.filter((t) => isInPeriod(t.date, period)),
@@ -136,6 +147,8 @@ export function ExpensesBoard() {
         shares={shareById}
         onMerge={mergeTransactions}
         onLinkSplit={linkSplit}
+        onShared={setSharing}
+        allTransactions={transactions}
       />
 
       <button
@@ -146,6 +159,14 @@ export function ExpensesBoard() {
       >
         <Plus className="h-6 w-6" strokeWidth={2.5} />
       </button>
+
+      <SharedExpenseSheet
+        open={!!sharing}
+        onClose={() => setSharing(null)}
+        expense={sharing}
+        knownNames={knownNames}
+        onSave={(debtors) => sharing && updateTransaction(sharing.id, { debtors })}
+      />
 
       {/* Opens on "Despesa" by default (the sheet resets to expense). */}
       <AddTransactionSheet

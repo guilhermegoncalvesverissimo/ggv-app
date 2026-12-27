@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PencilLine, Split, Trash2 } from "lucide-react";
+import { HandCoins, PencilLine, Split, Trash2 } from "lucide-react";
 import { categoryById } from "@/lib/wallet/categories";
 import { formatCents, formatDateRelative } from "@/lib/wallet/format";
 import type { Account, Transaction } from "@/lib/wallet/types";
 
 /** How far you must swipe to reveal the action button (snap point). */
 const PEEK = 96;
-/** How far you must swipe past to trigger an instant delete. */
-const FULL = 188;
+/** With "Paguei eu" there are two buttons to reveal. */
+const PEEK_TWO = 200;
+/** How far past the snap point a swipe goes to trigger an instant delete. */
+const FULL_EXTRA = 92;
 /** Pointer-move delta below which we don't commit to horizontal vs vertical. */
 const DECIDE_THRESHOLD = 6;
 
@@ -24,12 +26,18 @@ export function SwipeableTxRow({
   onTap,
   shareCents,
   split,
+  onShared,
+  footer,
 }: {
   tx: Transaction;
   /** Your share when part of it was paid back (shown under the amount). */
   shareCents?: number;
   /** Part of a split (it was divided, or came from dividing another). */
   split?: boolean;
+  /** Adds the "Paguei eu" button to the swipe actions. */
+  onShared?: () => void;
+  /** Shown under the row (not swiped with it), e.g. who still owes you. */
+  footer?: React.ReactNode;
   account: Account | undefined;
   showAccountBadge: boolean;
   isOpen: boolean;
@@ -41,8 +49,10 @@ export function SwipeableTxRow({
 }) {
   const cat = categoryById(tx.category);
   const signed = tx.type === "income" ? tx.amountCents : -tx.amountCents;
+  const PEEK_W = onShared ? PEEK_TWO : PEEK;
+  const FULL = PEEK_W + FULL_EXTRA;
 
-  const [translate, setTranslate] = useState(isOpen ? -PEEK : 0);
+  const [translate, setTranslate] = useState(isOpen ? -PEEK_W : 0);
   const [dragging, setDragging] = useState(false);
   const [exiting, setExiting] = useState(false);
 
@@ -57,8 +67,8 @@ export function SwipeableTxRow({
   // Sync with parent: when openId changes externally, animate to the new state.
   useEffect(() => {
     if (exiting) return;
-    setTranslate(isOpen ? -PEEK : 0);
-  }, [isOpen, exiting]);
+    setTranslate(isOpen ? -PEEK_W : 0);
+  }, [isOpen, exiting, PEEK_W]);
 
   const triggerDelete = () => {
     if (exiting) return;
@@ -124,8 +134,8 @@ export function SwipeableTxRow({
 
     if (translate <= -FULL) {
       triggerDelete();
-    } else if (translate <= -PEEK * 0.5) {
-      setTranslate(-PEEK);
+    } else if (translate <= -PEEK_W * 0.5) {
+      setTranslate(-PEEK_W);
       if (!isOpen) onRequestOpen();
     } else {
       setTranslate(0);
@@ -150,20 +160,40 @@ export function SwipeableTxRow({
   };
 
   return (
-    <li className="relative overflow-hidden border-t border-canvas-soft/40 first:border-t-0">
-      {/* Action background (revealed when swiping left) */}
-      <button
-        type="button"
-        onClick={triggerDelete}
-        aria-label="Apagar transação"
-        tabIndex={isOpen ? 0 : -1}
-        // Only there while the row is pulled aside: rows with a transparent or
-        // translucent background otherwise showed the red button through them.
+    <li className="border-t border-canvas-soft/40 first:border-t-0">
+      <div className="relative overflow-hidden">
+      {/* Action background (revealed when swiping left). Only there while the
+          row is pulled aside: rows with a transparent or translucent
+          background otherwise showed the buttons through them. */}
+      <div
         style={{ visibility: translate < -0.5 ? "visible" : "hidden" }}
-        className="absolute inset-y-0 right-0 flex w-[120px] items-center justify-center gap-1.5 bg-danger text-sm font-medium text-white"
+        className="absolute inset-y-0 right-0 flex"
       >
-        <Trash2 className="h-4 w-4" /> Apagar
-      </button>
+        {onShared && (
+          <button
+            type="button"
+            onClick={() => {
+              setTranslate(0);
+              onClose();
+              onShared();
+            }}
+            aria-label="Paguei eu"
+            tabIndex={isOpen ? 0 : -1}
+            className="flex w-[100px] items-center justify-center gap-1.5 bg-[#1e7fd0] text-sm font-medium text-white"
+          >
+            <HandCoins className="h-4 w-4" /> Paguei eu
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={triggerDelete}
+          aria-label="Apagar transação"
+          tabIndex={isOpen ? 0 : -1}
+          className={`flex items-center justify-center gap-1.5 bg-danger text-sm font-medium text-white ${onShared ? "w-[100px]" : "w-[120px]"}`}
+        >
+          <Trash2 className="h-4 w-4" /> Apagar
+        </button>
+      </div>
 
       {/* Row content - translatable layer */}
       <div
@@ -228,6 +258,8 @@ export function SwipeableTxRow({
           )}
         </span>
       </div>
+      </div>
+      {footer}
     </li>
   );
 }

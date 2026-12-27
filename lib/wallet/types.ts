@@ -28,6 +28,8 @@ export type Transaction = {
    * their share of a dinner you paid). See lib/wallet/share.ts.
    */
   covers?: Cover[];
+  /** Expense you paid for several people: who owes you, and how much. */
+  debtors?: Debtor[];
   /** A part made by "Dividir": the transaction it was split from. */
   splitOf?: string;
   /** Changed in the app after it was created (amount, category, date…). */
@@ -41,7 +43,15 @@ export type Transaction = {
   createdAt: number;
 };
 
-export type Cover = { txId: string; amountCents: number };
+export type Cover = {
+  txId: string;
+  amountCents: number;
+  /** Who this money came from, when the expense was shared ("Paguei eu"). */
+  person?: string;
+};
+
+/** Someone who owes you part of an expense you paid ("Paguei eu"). */
+export type Debtor = { name: string; amountCents: number };
 
 /** A group of transactions, to see what something cost in total. */
 export type WalletEvent = {

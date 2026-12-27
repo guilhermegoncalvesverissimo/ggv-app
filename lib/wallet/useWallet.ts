@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Account, Cover, Transaction, WalletEvent } from "./types";
+import type { Account, Cover, Debtor, Transaction, WalletEvent } from "./types";
 import type { EventInput } from "./events";
 import type { Budget } from "./types";
 import { type Category, setCustomCategories } from "./categories";
@@ -352,6 +352,7 @@ export function useWallet() {
         eventId?: string | null;
         covers?: Cover[] | null;
         asset?: string | null;
+        debtors?: Debtor[] | null;
       }
     ) => {
       // On a merged transaction the amount edited is the total: store only its own part.
@@ -369,6 +370,7 @@ export function useWallet() {
                 eventId: "eventId" in patch ? patch.eventId ?? undefined : t.eventId,
                 covers: "covers" in patch ? patch.covers ?? undefined : t.covers,
                 asset: "asset" in patch ? patch.asset ?? undefined : t.asset,
+                debtors: "debtors" in patch ? patch.debtors ?? undefined : t.debtors,
                 edited:
                   t.edited ||
                   ["accountId", "type", "amountCents", "category", "note", "date"].some(

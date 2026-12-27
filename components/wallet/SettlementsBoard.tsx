@@ -8,6 +8,7 @@ import { formatCents } from "@/lib/wallet/format";
 import type { Transaction } from "@/lib/wallet/types";
 import { cn } from "@/lib/utils";
 import { AddTransactionSheet } from "./AddTransactionSheet";
+import { openDebts } from "@/lib/wallet/debts";
 
 /** Who sent the money, from the movement's note ("MB WAY · Migas" → "Migas"). */
 function personOf(t: Transaction): string {
@@ -70,6 +71,8 @@ export function SettlementsBoard() {
   }, [all]);
 
   const shown = person ? all.filter((t) => key(personOf(t)) === person) : all;
+  const owed = useMemo(() => openDebts(transactions), [transactions]);
+  const owedTotal = owed.reduce((s, o) => s + o.cents, 0);
   const total = shown.reduce((s, t) => s + t.covers!.reduce((x, c) => x + c.amountCents, 0), 0);
 
   if (!hydrated) return <div className="card flex items-center justify-center p-10 text-sm text-muted">A carregar…</div>;
@@ -87,6 +90,29 @@ export function SettlementsBoard() {
             : `${shown.length} ${shown.length === 1 ? "acerto" : "acertos"}${person ? "" : ` de ${people.length} ${people.length === 1 ? "pessoa" : "pessoas"}`}`}
         </p>
       </section>
+
+      {owed.length > 0 && (
+        <section className="card p-5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-semibold tracking-tight">Por receber</h2>
+            <span className="text-sm font-semibold tabular-nums text-[#1e7fd0]">{formatCents(owedTotal)}</span>
+          </div>
+          <ul className="mt-2 divide-y divide-card-border">
+            {owed.map((o) => (
+              <li key={o.person} className="py-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-sm font-semibold text-ink">{o.person}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-ink">{formatCents(o.cents)}</span>
+                </div>
+                <p className="truncate text-xs text-muted">
+                  {o.items.map((i) => `${i.tx.note || categoryById(i.tx.category)?.label} (${formatCents(i.cents)})`).join(" · ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-muted">Das despesas marcadas com &quot;Paguei eu&quot;.</p>
+        </section>
+      )}
 
       {people.length > 1 && (
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">

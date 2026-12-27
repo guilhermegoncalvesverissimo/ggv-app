@@ -25,7 +25,8 @@ export async function PATCH(
     note?: string;
     date?: string;
     eventId?: string | null;
-    covers?: { txId?: unknown; amountCents?: unknown }[] | null;
+    covers?: { txId?: unknown; amountCents?: unknown; person?: unknown }[] | null;
+    debtors?: { name?: unknown; amountCents?: unknown }[] | null;
     mergedInto?: string | null;
     asset?: string | null;
     splitOf?: string | null;
@@ -52,6 +53,22 @@ export async function PATCH(
   if ("note" in body) patch.note = body.note?.trim() || null;
   if (typeof body.date === "string" && body.date) patch.date = body.date;
   if ("eventId" in body) patch.event_id = body.eventId || null;
+  if ("debtors" in body) {
+    const list = Array.isArray(body.debtors)
+      ? body.debtors
+          .filter(
+            (d) =>
+              typeof d?.name === "string" &&
+              d.name.trim() &&
+              typeof d.amountCents === "number" &&
+              Number.isFinite(d.amountCents) &&
+              d.amountCents >= 0
+          )
+          .slice(0, 30)
+          .map((d) => ({ name: (d.name as string).trim().slice(0, 60), amountCents: Math.round(d.amountCents as number) }))
+      : [];
+    patch.debtors = list.length ? list : null;
+  }
   if ("splitOf" in body) {
     const v = body.splitOf;
     if (v !== null && (typeof v !== "string" || !/^[0-9a-f-]{36}$/i.test(v) || v === id))
@@ -78,7 +95,11 @@ export async function PATCH(
               Number.isFinite(c.amountCents) &&
               c.amountCents > 0
           )
-          .map((c) => ({ txId: c.txId as string, amountCents: Math.round(c.amountCents as number) }))
+          .map((c) => ({
+            txId: c.txId as string,
+            amountCents: Math.round(c.amountCents as number),
+            ...(typeof c.person === "string" && c.person.trim() ? { person: c.person.trim().slice(0, 60) } : {}),
+          }))
       : [];
     patch.covers = list.length ? list : null;
   }

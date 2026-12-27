@@ -1,4 +1,4 @@
-import type { Account, Budget, Cover, Transaction, WalletEvent } from "./types";
+import type { Account, Budget, Cover, Debtor, Transaction, WalletEvent } from "./types";
 import type { EventInput } from "./events";
 import type { Category } from "./categories";
 
@@ -148,6 +148,7 @@ export async function patchTransaction(
     mergedInto?: string | null;
     asset?: string | null;
     splitOf?: string | null;
+    debtors?: Debtor[] | null;
   }
 ): Promise<void> {
   await api(`/api/wallet/transactions/${id}`, {
