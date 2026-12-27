@@ -43,6 +43,7 @@ export function AddTransactionSheet({
   onUnmerge,
   onUnlinkSplit,
   onUnlinkCover,
+  onLinkSplit,
 }: {
   open: boolean;
   onClose: () => void;
@@ -73,6 +74,8 @@ export function AddTransactionSheet({
   onUnlinkSplit?: (rootId: string) => void;
   /** Undoes one reimbursement link: income `incomeId` no longer pays expense `expenseId`. */
   onUnlinkCover?: (incomeId: string, expenseId: string) => void;
+  /** Links transactions as the parts of one split (offered for old splits). */
+  onLinkSplit?: (rootId: string, partIds: string[]) => void;
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -234,7 +237,11 @@ export function AddTransactionSheet({
         const lines: { key: string; text: string; amount?: string; undo?: () => void }[] = [];
         lines.push({
           key: "origin",
-          text: editing.fromBank ? `Veio do banco a ${when(editing.createdAt)}` : `Registada a ${when(editing.createdAt)}`,
+          text: editing.fromBank
+            ? `Veio do banco a ${when(editing.createdAt)}`
+            : (all.find((t) => t.id === editing.id)?.splitOf ?? editing.splitOf)
+              ? `Criada ao dividir a ${when(editing.createdAt)}`
+              : `Registada a ${when(editing.createdAt)}`,
         });
         if (editing.editedAt) lines.push({ key: "edit", text: `Editada na app a ${when(editing.editedAt)}` });
         else if (editing.edited) lines.push({ key: "edit", text: "Editada na app" });
@@ -260,6 +267,27 @@ export function AddTransactionSheet({
               undo: onUnlinkCover ? () => onUnlinkCover(editing.id, c.txId) : undefined,
             });
           }
+        // A split made before the link was kept: a bank movement and parts
+        // typed in later, same day, account, type and note ("extra · Coinbase").
+        const base = (n?: string) => (n ?? "").split(" · ").pop()!.trim().toLowerCase();
+        let guess: { root: Transaction; parts: Transaction[] } | null = null;
+        const liveSplitOf = all.find((t) => t.id === editing.id)?.splitOf ?? editing.splitOf;
+        if (!liveSplitOf && !all.some((t) => t.splitOf === editing.id) && base(editing.note)) {
+          const same = all.filter(
+            (t) =>
+              t.date === editing.date &&
+              t.accountId === editing.accountId &&
+              t.type === editing.type &&
+              !t.splitOf &&
+              base(t.note) === base(editing.note)
+          );
+          const roots = same.filter((t) => t.fromBank);
+          if (roots.length === 1) {
+            const root = roots[0];
+            const parts = same.filter((t) => !t.fromBank && t.createdAt > root.createdAt && !all.some((x) => x.splitOf === t.id));
+            if (parts.length && (editing.id === root.id || parts.some((p) => p.id === editing.id))) guess = { root, parts };
+          }
+        }
         if (editing.debtors?.length)
           lines.push({
             key: "shared",
@@ -270,6 +298,25 @@ export function AddTransactionSheet({
             <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
               <History className="h-3.5 w-3.5" /> Histórico
             </p>
+            {guess && onLinkSplit && (
+              <div className="mt-2 rounded-xl bg-card-bg p-2.5 text-sm">
+                <p className="text-ink">
+                  Parece fazer parte de uma divisão:{" "}
+                  {[guess.root, ...guess.parts].map((t) => formatCents(t.amountCents)).join(" + ")} ={" "}
+                  <b className="tabular-nums">
+                    {formatCents([guess.root, ...guess.parts].reduce((s, t) => s + t.amountCents, 0))}
+                  </b>{" "}
+                  no banco.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onLinkSplit(guess!.root.id, guess!.parts.map((t) => t.id))}
+                  className="mt-2 w-full rounded-full bg-elevated px-3 py-2 text-sm font-medium text-white"
+                >
+                  Ligar como divisão
+                </button>
+              </div>
+            )}
             <ul className="mt-1.5 space-y-1">
               {lines.map((l) => (
                 <li key={l.key} className="flex items-baseline gap-2 px-2 text-sm">
@@ -326,7 +373,9 @@ export function AddTransactionSheet({
       })() : null}
       {/* Split history: every part of the transaction this one belongs to. */}
       {editing && transactions && (() => {
-        const root = editing.splitOf ?? editing.id;
+        // The live version: linking parts while this is open must show at once.
+        const live = transactions.find((t) => t.id === editing.id) ?? editing;
+        const root = live.splitOf ?? live.id;
         const parts = transactions
           .filter((t) => t.id === root || t.splitOf === root)
           .sort((a, b) => (a.id === root ? -1 : b.id === root ? 1 : a.createdAt - b.createdAt));
