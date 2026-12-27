@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Scale, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWallet } from "@/lib/wallet/useWallet";
@@ -17,6 +17,7 @@ import { AddTransactionSheet } from "./AddTransactionSheet";
 import { TransactionList } from "./TransactionList";
 import { SharedExpenseSheet } from "./SharedExpenseSheet";
 import { withShares } from "@/lib/wallet/share";
+import { findOldSplits } from "@/lib/wallet/split";
 import { withoutInvestments } from "@/lib/wallet/invest";
 import { EventsSection } from "./EventsSection";
 import type { Transaction } from "@/lib/wallet/types";
@@ -39,6 +40,7 @@ export function ExpensesBoard() {
     unmergeTransaction,
     linkSplit,
     unlinkCover,
+    undoSplit,
     addCategory,
     events,
     addEvent,
@@ -87,6 +89,18 @@ export function ExpensesBoard() {
     return { income, expense };
   }, [shares]);
   const net = income - expense;
+
+  // Splits made before the link was kept get linked as soon as they're seen,
+  // so they show as split everywhere (once per session each).
+  const linkedOld = useRef(new Set<string>());
+  useEffect(() => {
+    if (!hydrated) return;
+    for (const g of findOldSplits(transactions)) {
+      if (linkedOld.current.has(g.root)) continue;
+      linkedOld.current.add(g.root);
+      linkSplit(g.root, g.parts);
+    }
+  }, [hydrated, transactions, linkSplit]);
 
   // Coming from the "Transações" tile (#transacoes): scroll to the list once it exists.
   useEffect(() => {
@@ -191,7 +205,7 @@ export function ExpensesBoard() {
         onUnmerge={unmergeTransaction}
         onUnlinkSplit={(root) => linkSplit(root, null)}
         onUnlinkCover={unlinkCover}
-        onLinkSplit={linkSplit}
+        onUndoSplit={undoSplit}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

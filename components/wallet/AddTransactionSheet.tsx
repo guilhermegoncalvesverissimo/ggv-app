@@ -43,7 +43,7 @@ export function AddTransactionSheet({
   onUnmerge,
   onUnlinkSplit,
   onUnlinkCover,
-  onLinkSplit,
+  onUndoSplit,
 }: {
   open: boolean;
   onClose: () => void;
@@ -74,8 +74,8 @@ export function AddTransactionSheet({
   onUnlinkSplit?: (rootId: string) => void;
   /** Undoes one reimbursement link: income `incomeId` no longer pays expense `expenseId`. */
   onUnlinkCover?: (incomeId: string, expenseId: string) => void;
-  /** Links transactions as the parts of one split (offered for old splits). */
-  onLinkSplit?: (rootId: string, partIds: string[]) => void;
+  /** Undoes a split: the parts go back into the original transaction. */
+  onUndoSplit?: (rootId: string) => void;
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -86,37 +86,7 @@ export function AddTransactionSheet({
   const [eventId, setEventId] = useState<string | null>(defaultEventId ?? null);
   const [splitting, setSplitting] = useState<Transaction | null>(null);
   const [reimbursing, setReimbursing] = useState<Transaction | null>(null);
-  // A split made before the link was kept: a bank movement and parts typed in
-  // later, same day, account, type and note ("extra · Coinbase"). Opening one
-  // of them links them, so it simply shows as split.
-  const oldSplit = useMemo(() => {
-    if (!editing || !transactions) return null;
-    const all = transactions;
-    const base = (n?: string) => (n ?? "").split(" · ").pop()!.trim().toLowerCase();
-    const live = all.find((t) => t.id === editing.id) ?? editing;
-    if (live.splitOf || all.some((t) => t.splitOf === live.id) || !base(live.note)) return null;
-    const same = all.filter(
-      (t) =>
-        t.date === live.date &&
-        t.accountId === live.accountId &&
-        t.type === live.type &&
-        !t.splitOf &&
-        !t.mergedIds?.length &&
-        base(t.note) === base(live.note)
-    );
-    const roots = same.filter((t) => t.fromBank);
-    if (roots.length !== 1) return null;
-    const root = roots[0];
-    const parts = same.filter((t) => !t.fromBank && t.createdAt > root.createdAt && !all.some((x) => x.splitOf === t.id));
-    if (!parts.length || (live.id !== root.id && !parts.some((x) => x.id === live.id))) return null;
-    return { root: root.id, parts: parts.map((x) => x.id) };
-  }, [editing, transactions]);
-  const linkedOnce = useRef(new Set<string>());
-  useEffect(() => {
-    if (!open || !oldSplit || !onLinkSplit || linkedOnce.current.has(oldSplit.root)) return;
-    linkedOnce.current.add(oldSplit.root);
-    onLinkSplit(oldSplit.root, oldSplit.parts);
-  }, [open, oldSplit, onLinkSplit]);
+
   const [newCatOpen, setNewCatOpen] = useState(false);
   const [newCatEmoji, setNewCatEmoji] = useState("");
   const [newCatLabel, setNewCatLabel] = useState("");
@@ -378,15 +348,29 @@ export function AddTransactionSheet({
               <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
                 <Split className="h-3.5 w-3.5" /> Dividida em {parts.length} · {formatCents(total)} no banco
               </p>
-              {onUnlinkSplit && (
-                <button
-                  type="button"
-                  onClick={() => onUnlinkSplit(root)}
-                  className="shrink-0 text-xs font-medium text-muted underline"
-                >
-                  Desligar
-                </button>
-              )}
+              <span className="flex shrink-0 items-center gap-3">
+                {onUndoSplit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUndoSplit(root);
+                      onClose();
+                    }}
+                    className="text-xs font-semibold text-danger"
+                  >
+                    Desfazer divisão
+                  </button>
+                )}
+                {onUnlinkSplit && (
+                  <button
+                    type="button"
+                    onClick={() => onUnlinkSplit(root)}
+                    className="text-xs font-medium text-muted underline"
+                  >
+                    Desligar
+                  </button>
+                )}
+              </span>
             </div>
             <ul className="mt-2 space-y-1">
               {parts.map((t) => {

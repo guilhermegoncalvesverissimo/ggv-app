@@ -226,7 +226,7 @@ export function TransactionList({
               onTap={() => onEdit(tx)}
               onLongPress={onMerge ? () => startPicking(tx.id) : undefined}
               shareCents={shares ? (shares.get(tx.id) ?? 0) : undefined}
-              split={!!tx.splitOf || splitRoots.has(tx.id)}
+              split={tx.splitOf ? "part" : splitRoots.has(tx.id) ? "root" : undefined}
               onShared={onShared && tx.type === "expense" ? () => onShared(tx) : undefined}
               footer={
                 tx.debtors?.length && onShared ? (

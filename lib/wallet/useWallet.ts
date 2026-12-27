@@ -497,6 +497,31 @@ export function useWallet() {
     [updateTransaction]
   );
 
+  /**
+   * Undoes a split: the parts' amounts go back into the original transaction
+   * and the parts (made in the app, never bank movements) are deleted.
+   * Reimbursements that paid a part now pay the original.
+   */
+  const undoSplit = useCallback(
+    (rootId: string) => {
+      const raw = rawRef.current;
+      const root = raw.find((t) => t.id === rootId);
+      const parts = raw.filter((t) => t.splitOf === rootId);
+      if (!root || parts.length === 0) return;
+      const partIds = new Set(parts.map((p) => p.id));
+      for (const inc of raw) {
+        if (!inc.covers?.some((c) => partIds.has(c.txId))) continue;
+        updateTransaction(inc.id, {
+          covers: inc.covers.map((c) => (partIds.has(c.txId) ? { ...c, txId: rootId } : c)),
+        });
+      }
+      const total = parts.reduce((s, p) => s + (p.type === root.type ? p.amountCents : -p.amountCents), root.amountCents);
+      updateTransaction(rootId, { amountCents: Math.max(0, total) });
+      for (const p of parts) removeTransaction(p.id);
+    },
+    [updateTransaction, removeTransaction]
+  );
+
   /** Undoes a merge: everything folded into `mainId` shows on its own again. */
   const unmergeTransaction = useCallback(
     (mainId: string) => {
@@ -682,6 +707,7 @@ export function useWallet() {
     unmergeTransaction,
     linkSplit,
     unlinkCover,
+    undoSplit,
     setBudget,
     addCategory,
     removeCategory,
