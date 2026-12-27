@@ -28,6 +28,7 @@ export function SwipeableTxRow({
   split,
   onShared,
   footer,
+  onLongPress,
 }: {
   tx: Transaction;
   /** Your share when part of it was paid back (shown under the amount). */
@@ -38,6 +39,8 @@ export function SwipeableTxRow({
   onShared?: () => void;
   /** Shown under the row (not swiped with it), e.g. who still owes you. */
   footer?: React.ReactNode;
+  /** Holding the row still for a moment (starts picking several). */
+  onLongPress?: () => void;
   account: Account | undefined;
   showAccountBadge: boolean;
   isOpen: boolean;
@@ -63,6 +66,12 @@ export function SwipeableTxRow({
   // True after a horizontal swipe so the click that browsers fire on
   // pointer-up doesn't get mistaken for a tap (which would open the editor).
   const swiped = useRef(false);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  };
 
   // Sync with parent: when openId changes externally, animate to the new state.
   useEffect(() => {
@@ -85,6 +94,14 @@ export function SwipeableTxRow({
     startTx.current = translate;
     decided.current = null;
     setDragging(false);
+    longPressed.current = false;
+    cancelPress();
+    if (onLongPress && !isOpen)
+      pressTimer.current = setTimeout(() => {
+        longPressed.current = true;
+        pressTimer.current = null;
+        onLongPress();
+      }, 450);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -97,6 +114,7 @@ export function SwipeableTxRow({
         return;
       }
       decided.current = Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
+      cancelPress();
       if (decided.current === "horizontal") {
         setDragging(true);
         try {
@@ -118,6 +136,7 @@ export function SwipeableTxRow({
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
+    cancelPress();
     if (exiting) return;
     const wasHorizontal = decided.current === "horizontal";
     swiped.current = wasHorizontal;
@@ -145,6 +164,11 @@ export function SwipeableTxRow({
 
   const onContentClick = () => {
     if (exiting || dragging) return;
+    // The tap that ends a long press doesn't also open the editor.
+    if (longPressed.current) {
+      longPressed.current = false;
+      return;
+    }
     // Swallow the click that follows a swipe gesture.
     if (swiped.current) {
       swiped.current = false;
@@ -209,7 +233,8 @@ export function SwipeableTxRow({
             ? "none"
             : "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         }}
-        className="flex select-none items-center gap-3 bg-card-bg px-5 py-3"
+        onContextMenu={(e) => onLongPress && e.preventDefault()}
+        className="flex select-none items-center gap-3 bg-card-bg px-5 py-3 [-webkit-touch-callout:none]"
       >
         <div className="relative h-10 w-10 shrink-0">
           <div className="flex h-full w-full items-center justify-center rounded-full bg-canvas-soft text-lg">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { categoryById } from "@/lib/wallet/categories";
 import { formatCents, formatDateRelative } from "@/lib/wallet/format";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,13 @@ import { DebtorsList } from "./DebtorsList";
 import { periodLabel, type Period } from "@/lib/wallet/period";
 import type { Account, Transaction } from "@/lib/wallet/types";
 import { SwipeableTxRow } from "./SwipeableTxRow";
+
+const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 
 /** Rows shown at first; "Mostrar mais" reveals the rest in steps. */
 const PAGE = 50;
@@ -48,42 +55,112 @@ export function TransactionList({
   // Picking mode for "Juntar": ids of the picked rows.
   const [picking, setPicking] = useState<Set<string> | null>(null);
   const [merging, setMerging] = useState(false);
-  const picked = picking ? transactions.filter((t) => picking.has(t.id)) : [];
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  // Searching looks through every month, not just the one on show.
+  const q = norm(query);
+  const source = useMemo(() => {
+    if (!q) return transactions;
+    const words = q.split(/\s+/).filter(Boolean);
+    return (allTransactions ?? transactions).filter((t) => {
+      const cat = categoryById(t.category)?.label ?? "";
+      const hay = norm(
+        `${t.note ?? ""} ${cat} ${t.asset ?? ""} ${(t.amountCents / 100).toFixed(2).replace(".", ",")} ${t.date.split("-").reverse().join("/")} ${(t.debtors ?? []).map((d) => d.name).join(" ")}`
+      );
+      return words.every((w) => hay.includes(w));
+    });
+  }, [q, transactions, allTransactions]);
+  const picked = picking ? source.filter((t) => picking.has(t.id)) : [];
+  // Long-pressing a row starts picking, with that row already picked.
+  const startPicking = (id: string) => {
+    if (!onMerge) return;
+    setOpenSwipeId(null);
+    setPicking(new Set([id]));
+    navigator.vibrate?.(12);
+  };
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   // Transactions that were divided (some part points at them).
-  const splitRoots = useMemo(() => new Set(transactions.map((t) => t.splitOf).filter(Boolean)), [transactions]);
+  const splitRoots = useMemo(
+    () => new Set((allTransactions ?? transactions).map((t) => t.splitOf).filter(Boolean)),
+    [transactions, allTransactions]
+  );
   const ordered = useMemo(
     () =>
-      [...transactions].sort(
+      [...source].sort(
         (a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0) || b.createdAt - a.createdAt
       ),
-    [transactions]
+    [source]
   );
 
   return (
     <section id="transacoes" className="card scroll-mt-4 overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-5">
-        <h2 className="text-sm font-semibold tracking-tight">Transações</h2>
-        <span className="ml-auto text-xs text-muted">
-          {picking ? `${picking.size} escolhidas` : `${transactions.length} · ${periodLabel(period)}`}
-        </span>
-        {onMerge && transactions.length > 1 && (
-          <button
-            type="button"
-            onClick={() => setPicking((p) => (p ? null : new Set()))}
-            className="rounded-full bg-canvas-soft/60 px-3 py-1 text-xs font-semibold text-ink"
-          >
-            {picking ? "Cancelar" : "Selecionar"}
-          </button>
+      <div className="flex min-h-[3.25rem] items-center justify-between gap-3 px-5 pb-2 pt-5">
+        {searching && !picking ? (
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Procurar nota, categoria, valor…"
+              className="w-full rounded-full bg-canvas-soft/60 py-2 pl-9 pr-9 text-sm text-ink outline-none ring-2 ring-transparent focus:ring-accent [&::-webkit-search-cancel-button]:hidden"
+            />
+            <button
+              type="button"
+              aria-label="Fechar pesquisa"
+              onClick={() => {
+                setSearching(false);
+                setQuery("");
+              }}
+              className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <h2 className="text-sm font-semibold tracking-tight">Transações</h2>
+            <span className="ml-auto text-xs text-muted">
+              {picking
+                ? `${picking.size} ${picking.size === 1 ? "escolhida" : "escolhidas"}`
+                : `${transactions.length} · ${periodLabel(period)}`}
+            </span>
+            {picking ? (
+              <button
+                type="button"
+                onClick={() => setPicking(null)}
+                className="rounded-full bg-canvas-soft/60 px-3 py-1 text-xs font-semibold text-ink"
+              >
+                Cancelar
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Procurar transações"
+                onClick={() => setSearching(true)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-canvas-soft/60 text-ink"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            )}
+          </>
         )}
       </div>
+      {q && !picking && (
+        <p className="px-5 pb-2 text-xs text-muted">
+          {source.length} {source.length === 1 ? "resultado" : "resultados"} em todos os meses
+        </p>
+      )}
       {picking && (
         <p className="px-5 pb-2 text-xs text-muted">
-          Escolhe as transações para as juntar numa só, ou para as ligar como partes de uma divisão.
+          Toca noutras transações para as juntar numa só, ou para as ligar como partes de uma divisão.
         </p>
       )}
       {ordered.length === 0 ? (
-        <p className="px-5 pb-5 pt-1 text-sm text-muted">Sem transações neste período.</p>
+        <p className="px-5 pb-5 pt-1 text-sm text-muted">
+          {q ? "Nada encontrado." : "Sem transações neste período."}
+        </p>
       ) : (
         <ul>
           {ordered.slice(0, visible).map((tx) =>
@@ -135,6 +212,7 @@ export function TransactionList({
                 if (openSwipeId === tx.id) setOpenSwipeId(null);
               }}
               onTap={() => onEdit(tx)}
+              onLongPress={onMerge ? () => startPicking(tx.id) : undefined}
               shareCents={shares ? (shares.get(tx.id) ?? 0) : undefined}
               split={!!tx.splitOf || splitRoots.has(tx.id)}
               onShared={onShared && tx.type === "expense" ? () => onShared(tx) : undefined}
