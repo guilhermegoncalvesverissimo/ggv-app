@@ -522,6 +522,35 @@ export function useWallet() {
     [updateTransaction, removeTransaction]
   );
 
+  /** Puts one part of a split back into the original (its amount, its reimbursements). */
+  const undoSplitPart = useCallback(
+    (partId: string) => {
+      const raw = rawRef.current;
+      const part = raw.find((t) => t.id === partId);
+      const root = part?.splitOf ? raw.find((t) => t.id === part.splitOf) : undefined;
+      if (!part || !root) return;
+      for (const inc of raw)
+        if (inc.covers?.some((c) => c.txId === partId))
+          updateTransaction(inc.id, {
+            covers: inc.covers.map((c) => (c.txId === partId ? { ...c, txId: root.id } : c)),
+          });
+      const total = root.amountCents + (part.type === root.type ? part.amountCents : -part.amountCents);
+      updateTransaction(root.id, { amountCents: Math.max(0, total) });
+      removeTransaction(partId);
+    },
+    [updateTransaction, removeTransaction]
+  );
+
+  /** Takes one transaction out of a merge: it shows on its own again. */
+  const unmergeOne = useCallback(
+    (childId: string) => {
+      if (!rawRef.current.some((t) => t.id === childId && t.mergedInto)) return;
+      setTransactions((prev) => prev.map((t) => (t.id === childId ? { ...t, mergedInto: undefined } : t)));
+      void patchTransaction(childId, { mergedInto: null }).catch(() => scheduleReconcile());
+    },
+    [scheduleReconcile]
+  );
+
   /** Undoes a merge: everything folded into `mainId` shows on its own again. */
   const unmergeTransaction = useCallback(
     (mainId: string) => {
@@ -708,6 +737,8 @@ export function useWallet() {
     linkSplit,
     unlinkCover,
     undoSplit,
+    undoSplitPart,
+    unmergeOne,
     setBudget,
     addCategory,
     removeCategory,

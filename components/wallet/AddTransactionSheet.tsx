@@ -44,6 +44,8 @@ export function AddTransactionSheet({
   onUnlinkSplit,
   onUnlinkCover,
   onUndoSplit,
+  onUndoSplitPart,
+  onUnmergeOne,
 }: {
   open: boolean;
   onClose: () => void;
@@ -76,6 +78,10 @@ export function AddTransactionSheet({
   onUnlinkCover?: (incomeId: string, expenseId: string) => void;
   /** Undoes a split: the parts go back into the original transaction. */
   onUndoSplit?: (rootId: string) => void;
+  /** Puts one part of a split back into the original. */
+  onUndoSplitPart?: (partId: string) => void;
+  /** Takes one transaction out of a merge. */
+  onUnmergeOne?: (childId: string) => void;
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -319,15 +325,18 @@ export function AddTransactionSheet({
         );
       })()}
       {/* Merge history: the movements joined into this one. */}
-      {editing?.mergedItems?.length ? (() => {
+      {(() => {
+        // Live version: taking one out while this is open updates the list.
+        const lm = (editing && transactions?.find((t) => t.id === editing.id)) || editing;
+        if (!lm?.mergedItems?.length) return null;
         const items = [
-          { ...editing, amountCents: editing.mergedOwnCents ?? 0, mergedItems: undefined },
-          ...editing.mergedItems,
+          { ...lm, amountCents: lm.mergedOwnCents ?? 0, mergedItems: undefined },
+          ...lm.mergedItems,
         ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt));
         return (
           <div className="mb-3 rounded-2xl bg-canvas-soft/50 p-3">
             <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
-              <Layers className="h-3.5 w-3.5" /> Junta de {items.length} · {formatCents(editing.amountCents)}
+              <Layers className="h-3.5 w-3.5" /> Junta de {items.length} · {formatCents(lm.amountCents)}
             </p>
             <ul className="mt-2 space-y-1">
               {items.map((t) => {
@@ -340,17 +349,34 @@ export function AddTransactionSheet({
                       <span className="text-muted"> · {t.date.split("-").reverse().slice(0, 2).join("/")}</span>
                     </span>
                     <span className="shrink-0 tabular-nums text-ink">
-                      {t.type !== editing.type ? "-" : ""}
+                      {t.type !== lm.type ? "-" : ""}
                       {formatCents(t.amountCents)}
                     </span>
+                    {onUnmergeOne && t.id !== lm.id && (
+                      <button
+                        type="button"
+                        aria-label="Tirar esta da junção"
+                        onClick={() => {
+                          onUnmergeOne(t.id);
+                          // The total on the form follows, so "Guardar" doesn't save the old one.
+                          const left = lm.amountCents - (t.type === lm.type ? t.amountCents : -t.amountCents);
+                          setAmount((Math.max(0, left) / 100).toFixed(2).replace(".", ","));
+                        }}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-card-bg text-muted shadow-sm"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
-            <p className="px-2 pt-1 text-[11px] text-muted">&quot;Separar&quot;, em cima, volta a pô-las como estavam.</p>
+            <p className="px-2 pt-1 text-[11px] text-muted">
+              O ✕ tira essa da junção. &quot;Separar&quot;, em cima, volta a pô-las todas como estavam.
+            </p>
           </div>
         );
-      })() : null}
+      })()}
       {/* Split history: every part of the transaction this one belongs to. */}
       {editing && transactions && (() => {
         // The live version: linking parts while this is open must show at once.
@@ -393,13 +419,33 @@ export function AddTransactionSheet({
                       {t.note ? <span className="font-normal text-muted"> · {t.note}</span> : null}
                     </span>
                     <span className="shrink-0 tabular-nums text-ink">{formatCents(t.amountCents)}</span>
+                    {onUndoSplitPart && t.id !== root && (
+                      <button
+                        type="button"
+                        aria-label="Devolver esta parte à transação original"
+                        onClick={() => {
+                          onUndoSplitPart(t.id);
+                          // This part is gone: nothing left to edit here.
+                          if (t.id === editing.id) onClose();
+                          // Editing the original: its amount grows by the part.
+                          else if (editing.id === root) {
+                            const r = parts.find((x) => x.id === root);
+                            if (r) setAmount(((r.amountCents + t.amountCents) / 100).toFixed(2).replace(".", ","));
+                          }
+                        }}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-card-bg text-muted shadow-sm"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
             {onUndoSplit && (
               <p className="px-2 pt-1 text-[11px] text-muted">
-                &quot;Desfazer divisão&quot;, em cima, volta a juntá-las numa só de {formatCents(total)}.
+                O ✕ devolve essa parte à original. &quot;Desfazer divisão&quot;, em cima, junta todas numa só de{" "}
+                {formatCents(total)}.
               </p>
             )}
           </div>
