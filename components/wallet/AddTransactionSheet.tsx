@@ -86,6 +86,37 @@ export function AddTransactionSheet({
   const [eventId, setEventId] = useState<string | null>(defaultEventId ?? null);
   const [splitting, setSplitting] = useState<Transaction | null>(null);
   const [reimbursing, setReimbursing] = useState<Transaction | null>(null);
+  // A split made before the link was kept: a bank movement and parts typed in
+  // later, same day, account, type and note ("extra · Coinbase"). Opening one
+  // of them links them, so it simply shows as split.
+  const oldSplit = useMemo(() => {
+    if (!editing || !transactions) return null;
+    const all = transactions;
+    const base = (n?: string) => (n ?? "").split(" · ").pop()!.trim().toLowerCase();
+    const live = all.find((t) => t.id === editing.id) ?? editing;
+    if (live.splitOf || all.some((t) => t.splitOf === live.id) || !base(live.note)) return null;
+    const same = all.filter(
+      (t) =>
+        t.date === live.date &&
+        t.accountId === live.accountId &&
+        t.type === live.type &&
+        !t.splitOf &&
+        !t.mergedIds?.length &&
+        base(t.note) === base(live.note)
+    );
+    const roots = same.filter((t) => t.fromBank);
+    if (roots.length !== 1) return null;
+    const root = roots[0];
+    const parts = same.filter((t) => !t.fromBank && t.createdAt > root.createdAt && !all.some((x) => x.splitOf === t.id));
+    if (!parts.length || (live.id !== root.id && !parts.some((x) => x.id === live.id))) return null;
+    return { root: root.id, parts: parts.map((x) => x.id) };
+  }, [editing, transactions]);
+  const linkedOnce = useRef(new Set<string>());
+  useEffect(() => {
+    if (!open || !oldSplit || !onLinkSplit || linkedOnce.current.has(oldSplit.root)) return;
+    linkedOnce.current.add(oldSplit.root);
+    onLinkSplit(oldSplit.root, oldSplit.parts);
+  }, [open, oldSplit, onLinkSplit]);
   const [newCatOpen, setNewCatOpen] = useState(false);
   const [newCatEmoji, setNewCatEmoji] = useState("");
   const [newCatLabel, setNewCatLabel] = useState("");
@@ -267,27 +298,6 @@ export function AddTransactionSheet({
               undo: onUnlinkCover ? () => onUnlinkCover(editing.id, c.txId) : undefined,
             });
           }
-        // A split made before the link was kept: a bank movement and parts
-        // typed in later, same day, account, type and note ("extra · Coinbase").
-        const base = (n?: string) => (n ?? "").split(" · ").pop()!.trim().toLowerCase();
-        let guess: { root: Transaction; parts: Transaction[] } | null = null;
-        const liveSplitOf = all.find((t) => t.id === editing.id)?.splitOf ?? editing.splitOf;
-        if (!liveSplitOf && !all.some((t) => t.splitOf === editing.id) && base(editing.note)) {
-          const same = all.filter(
-            (t) =>
-              t.date === editing.date &&
-              t.accountId === editing.accountId &&
-              t.type === editing.type &&
-              !t.splitOf &&
-              base(t.note) === base(editing.note)
-          );
-          const roots = same.filter((t) => t.fromBank);
-          if (roots.length === 1) {
-            const root = roots[0];
-            const parts = same.filter((t) => !t.fromBank && t.createdAt > root.createdAt && !all.some((x) => x.splitOf === t.id));
-            if (parts.length && (editing.id === root.id || parts.some((p) => p.id === editing.id))) guess = { root, parts };
-          }
-        }
         if (editing.debtors?.length)
           lines.push({
             key: "shared",
@@ -298,25 +308,6 @@ export function AddTransactionSheet({
             <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
               <History className="h-3.5 w-3.5" /> Histórico
             </p>
-            {guess && onLinkSplit && (
-              <div className="mt-2 rounded-xl bg-card-bg p-2.5 text-sm">
-                <p className="text-ink">
-                  Parece fazer parte de uma divisão:{" "}
-                  {[guess.root, ...guess.parts].map((t) => formatCents(t.amountCents)).join(" + ")} ={" "}
-                  <b className="tabular-nums">
-                    {formatCents([guess.root, ...guess.parts].reduce((s, t) => s + t.amountCents, 0))}
-                  </b>{" "}
-                  no banco.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onLinkSplit(guess!.root.id, guess!.parts.map((t) => t.id))}
-                  className="mt-2 w-full rounded-full bg-elevated px-3 py-2 text-sm font-medium text-white"
-                >
-                  Ligar como divisão
-                </button>
-              </div>
-            )}
             <ul className="mt-1.5 space-y-1">
               {lines.map((l) => (
                 <li key={l.key} className="flex items-baseline gap-2 px-2 text-sm">
