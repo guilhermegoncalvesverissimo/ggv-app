@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Split } from "lucide-react";
+import { Layers, Plus, Split } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { type Category, categoriesFor } from "@/lib/wallet/categories";
 import { formatCents, parseAmountToCents, todayIso } from "@/lib/wallet/format";
@@ -223,6 +223,39 @@ export function AddTransactionSheet({
           )}
         </div>
       )}
+      {/* Merge history: the movements joined into this one. */}
+      {editing?.mergedItems?.length ? (() => {
+        const items = [
+          { ...editing, amountCents: editing.mergedOwnCents ?? 0, mergedItems: undefined },
+          ...editing.mergedItems,
+        ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt));
+        return (
+          <div className="mb-3 rounded-2xl bg-canvas-soft/50 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+              <Layers className="h-3.5 w-3.5" /> Junta de {items.length} · {formatCents(editing.amountCents)}
+            </p>
+            <ul className="mt-2 space-y-1">
+              {items.map((t) => {
+                const cat = categoryById(t.category);
+                return (
+                  <li key={t.id} className="flex items-center gap-2 rounded-xl px-2 py-1 text-sm">
+                    <span className="shrink-0">{cat?.emoji ?? "❓"}</span>
+                    <span className="min-w-0 flex-1 truncate text-ink">
+                      {t.note || cat?.label || "Outras"}
+                      <span className="text-muted"> · {t.date.split("-").reverse().slice(0, 2).join("/")}</span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-ink">
+                      {t.type !== editing.type ? "-" : ""}
+                      {formatCents(t.amountCents)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="px-2 pt-1 text-[11px] text-muted">&quot;Separar&quot;, em cima, volta a pô-las como estavam.</p>
+          </div>
+        );
+      })() : null}
       {/* Split history: every part of the transaction this one belongs to. */}
       {editing && transactions && (() => {
         const root = editing.splitOf ?? editing.id;

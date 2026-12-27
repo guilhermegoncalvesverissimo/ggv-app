@@ -29,7 +29,13 @@ export function applyMerges(raw: Transaction[]): Transaction[] {
     if (ks) {
       // Same-type ones add up, the other type takes away.
       const signed = ks.reduce((s, k) => s + (k.type === t.type ? k.amountCents : -k.amountCents), t.amountCents);
-      view = { ...t, amountCents: Math.max(0, signed), mergedIds: ks.map((k) => k.id) };
+      view = {
+        ...t,
+        amountCents: Math.max(0, signed),
+        mergedIds: ks.map((k) => k.id),
+        mergedItems: ks,
+        mergedOwnCents: t.amountCents,
+      };
     }
     // A reimbursement pointing at a merged one now points at its main one.
     if (view.covers?.some((c) => parentOf.has(c.txId)))

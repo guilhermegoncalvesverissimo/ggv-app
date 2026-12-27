@@ -40,6 +40,9 @@ export type Transaction = {
   mergedInto?: string;
   /** View only: the transactions merged into this one (see lib/wallet/merge.ts). */
   mergedIds?: string[];
+  /** View only: those merged transactions as they were, and this one's own part. */
+  mergedItems?: Transaction[];
+  mergedOwnCents?: number;
   createdAt: number;
 };
 
