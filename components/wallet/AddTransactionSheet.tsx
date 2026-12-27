@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Layers, Plus, Split } from "lucide-react";
+import { History, Layers, Plus, Split } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { type Category, categoriesFor } from "@/lib/wallet/categories";
 import { formatCents, parseAmountToCents, todayIso } from "@/lib/wallet/format";
@@ -223,6 +223,59 @@ export function AddTransactionSheet({
           )}
         </div>
       )}
+      {/* History: where it came from, edits, and what it's linked to. */}
+      {editing && (() => {
+        const all = transactions ?? [];
+        const when = (ms: number | string) =>
+          new Date(ms).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" });
+        const lines: { key: string; text: string; amount?: string }[] = [];
+        lines.push({
+          key: "origin",
+          text: editing.fromBank ? `Veio do banco a ${when(editing.createdAt)}` : `Registada a ${when(editing.createdAt)}`,
+        });
+        if (editing.editedAt) lines.push({ key: "edit", text: `Editada na app a ${when(editing.editedAt)}` });
+        else if (editing.edited) lines.push({ key: "edit", text: "Editada na app" });
+        // Expense: reimbursements that paid part of it.
+        if (editing.type === "expense")
+          for (const t of all)
+            for (const c of t.covers ?? [])
+              if (c.txId === editing.id)
+                lines.push({
+                  key: `in-${t.id}-${c.person ?? ""}`,
+                  text: `Reembolsada${c.person ? ` por ${c.person}` : ""} · ${t.note || "entrada"} · ${t.date.split("-").reverse().slice(0, 2).join("/")}`,
+                  amount: formatCents(c.amountCents),
+                });
+        // Income: the expenses it paid back.
+        if (editing.type === "income")
+          for (const c of editing.covers ?? []) {
+            const e = all.find((t) => t.id === c.txId);
+            lines.push({
+              key: `out-${c.txId}`,
+              text: `Pagou ${e ? e.note || categoryById(e.category)?.label : "uma despesa apagada"}${c.person ? ` (parte de ${c.person})` : ""}`,
+              amount: formatCents(c.amountCents),
+            });
+          }
+        if (editing.debtors?.length)
+          lines.push({
+            key: "shared",
+            text: `Paguei eu: ${editing.debtors.map((d) => d.name).join(", ")} devem-te ${formatCents(editing.debtors.reduce((s, d) => s + d.amountCents, 0))}`,
+          });
+        return (
+          <div className="mb-3 rounded-2xl bg-canvas-soft/50 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+              <History className="h-3.5 w-3.5" /> Histórico
+            </p>
+            <ul className="mt-1.5 space-y-1">
+              {lines.map((l) => (
+                <li key={l.key} className="flex items-baseline gap-2 px-2 text-sm">
+                  <span className="min-w-0 flex-1 text-ink">{l.text}</span>
+                  {l.amount && <span className="shrink-0 tabular-nums text-ink">{l.amount}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
       {/* Merge history: the movements joined into this one. */}
       {editing?.mergedItems?.length ? (() => {
         const items = [

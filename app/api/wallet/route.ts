@@ -28,6 +28,7 @@ type TxRow = {
   split_of?: string | null;
   edited_at?: string | null;
   debtors?: { name: string; amountCents: number }[] | null;
+  external_id?: string | null;
   created_at: string;
 };
 type EventRow = {
@@ -71,6 +72,8 @@ function toTx(r: TxRow): Transaction {
     splitOf: r.split_of ?? undefined,
     debtors: Array.isArray(r.debtors) && r.debtors.length ? r.debtors : undefined,
     edited: r.edited_at ? true : undefined,
+    editedAt: r.edited_at ?? undefined,
+    fromBank: r.external_id ? true : undefined,
     createdAt: new Date(r.created_at).getTime(),
   };
 }

@@ -34,6 +34,10 @@ export type Transaction = {
   splitOf?: string;
   /** Changed in the app after it was created (amount, category, date…). */
   edited?: boolean;
+  /** When it was last changed in the app (ISO). */
+  editedAt?: string;
+  /** Came from the bank sync (not typed in or imported). */
+  fromBank?: boolean;
   /** Investment movements: the asset (position) it belongs to. */
   asset?: string;
   /** Merged into another transaction: hidden, its amount counts there. */
