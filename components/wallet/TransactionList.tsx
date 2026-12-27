@@ -147,11 +147,23 @@ export function TransactionList({
           </>
         )}
       </div>
-      {q && !picking && (
-        <p className="px-5 pb-2 text-xs text-muted">
-          {source.length} {source.length === 1 ? "resultado" : "resultados"} em todos os meses
-        </p>
-      )}
+      {q && !picking && (() => {
+        const out = source.filter((t) => t.type === "expense").reduce((s, t) => s + t.amountCents, 0);
+        const inn = source.filter((t) => t.type === "income").reduce((s, t) => s + t.amountCents, 0);
+        return (
+          <div className="mx-5 mb-2 rounded-2xl bg-canvas-soft/50 px-3 py-2 text-xs">
+            <p className="text-muted">
+              {source.length} {source.length === 1 ? "resultado" : "resultados"} em todos os meses
+            </p>
+            {source.length > 0 && (
+              <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm font-semibold tabular-nums">
+                {out > 0 && <span className="text-ink">Saíram {formatCents(out)}</span>}
+                {inn > 0 && <span className="text-success">Entraram {formatCents(inn)}</span>}
+              </p>
+            )}
+          </div>
+        );
+      })()}
       {picking && (
         <p className="px-5 pb-2 text-xs text-muted">
           Toca noutras transações para as juntar numa só, ou para as ligar como partes de uma divisão.
