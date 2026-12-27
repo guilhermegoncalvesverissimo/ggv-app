@@ -43,6 +43,8 @@ export function SettlementsBoard() {
     addCategory,
     unmergeTransaction,
     unlinkCover,
+    undoSplit,
+    linkSplit,
   } = useWallet();
   const [person, setPerson] = useState<string | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -206,6 +208,8 @@ export function SettlementsBoard() {
         transactions={transactions}
         onUnmerge={unmergeTransaction}
         onUnlinkCover={unlinkCover}
+        onUndoSplit={undoSplit}
+        onUnlinkSplit={(root) => linkSplit(root, null)}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

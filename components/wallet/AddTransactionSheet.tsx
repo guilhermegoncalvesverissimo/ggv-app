@@ -86,6 +86,13 @@ export function AddTransactionSheet({
   const [eventId, setEventId] = useState<string | null>(defaultEventId ?? null);
   const [splitting, setSplitting] = useState<Transaction | null>(null);
   const [reimbursing, setReimbursing] = useState<Transaction | null>(null);
+  // The split this transaction belongs to (live, so linking shows at once).
+  const splitRoot = (() => {
+    if (!editing || !transactions) return null;
+    const live = transactions.find((t) => t.id === editing.id) ?? editing;
+    const root = live.splitOf ?? live.id;
+    return transactions.some((t) => t.splitOf === root) ? root : null;
+  })();
 
   const [newCatOpen, setNewCatOpen] = useState(false);
   const [newCatEmoji, setNewCatEmoji] = useState("");
@@ -203,7 +210,19 @@ export function AddTransactionSheet({
               Separar
             </button>
           )}
-          {onEdit && !editing.mergedIds?.length && (
+          {onUndoSplit && splitRoot && (
+            <button
+              type="button"
+              onClick={() => {
+                onUndoSplit(splitRoot);
+                onClose();
+              }}
+              className="text-sm font-medium text-ink"
+            >
+              Desfazer divisão
+            </button>
+          )}
+          {onEdit && !editing.mergedIds?.length && !splitRoot && (
             <button
               type="button"
               onClick={() => {
@@ -349,18 +368,6 @@ export function AddTransactionSheet({
                 <Split className="h-3.5 w-3.5" /> Dividida em {parts.length} · {formatCents(total)} no banco
               </p>
               <span className="flex shrink-0 items-center gap-3">
-                {onUndoSplit && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onUndoSplit(root);
-                      onClose();
-                    }}
-                    className="text-xs font-semibold text-danger"
-                  >
-                    Desfazer divisão
-                  </button>
-                )}
                 {onUnlinkSplit && (
                   <button
                     type="button"
@@ -390,6 +397,11 @@ export function AddTransactionSheet({
                 );
               })}
             </ul>
+            {onUndoSplit && (
+              <p className="px-2 pt-1 text-[11px] text-muted">
+                &quot;Desfazer divisão&quot;, em cima, volta a juntá-las numa só de {formatCents(total)}.
+              </p>
+            )}
           </div>
         );
       })()}
