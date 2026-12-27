@@ -42,6 +42,7 @@ export function SettlementsBoard() {
     removeTransaction,
     addCategory,
     unmergeTransaction,
+    unlinkCover,
   } = useWallet();
   const [person, setPerson] = useState<string | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -204,6 +205,7 @@ export function SettlementsBoard() {
         editing={editing}
         transactions={transactions}
         onUnmerge={unmergeTransaction}
+        onUnlinkCover={unlinkCover}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

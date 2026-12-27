@@ -475,6 +475,28 @@ export function useWallet() {
     [scheduleReconcile]
   );
 
+  /**
+   * Undoes one reimbursement link: the income stops paying that expense. If
+   * it pays nothing else any more, it goes back to an ordinary income.
+   */
+  const unlinkCover = useCallback(
+    (incomeId: string, expenseId: string) => {
+      const inc = rawRef.current.find((t) => t.id === incomeId);
+      if (!inc) return;
+      // A link may point at a transaction later merged into the one on show.
+      const folded = new Set([
+        expenseId,
+        ...rawRef.current.filter((t) => t.mergedInto === expenseId).map((t) => t.id),
+      ]);
+      const rest = (inc.covers ?? []).filter((c) => !folded.has(c.txId));
+      updateTransaction(incomeId, {
+        covers: rest.length ? rest : null,
+        ...(rest.length === 0 && inc.category === "refund" ? { category: "other-income" } : {}),
+      });
+    },
+    [updateTransaction]
+  );
+
   /** Undoes a merge: everything folded into `mainId` shows on its own again. */
   const unmergeTransaction = useCallback(
     (mainId: string) => {
@@ -659,6 +681,7 @@ export function useWallet() {
     mergeTransactions,
     unmergeTransaction,
     linkSplit,
+    unlinkCover,
     setBudget,
     addCategory,
     removeCategory,

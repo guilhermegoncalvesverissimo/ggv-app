@@ -38,6 +38,7 @@ export function ExpensesBoard() {
     mergeTransactions,
     unmergeTransaction,
     linkSplit,
+    unlinkCover,
     addCategory,
     events,
     addEvent,
@@ -189,6 +190,7 @@ export function ExpensesBoard() {
         transactions={transactions}
         onUnmerge={unmergeTransaction}
         onUnlinkSplit={(root) => linkSplit(root, null)}
+        onUnlinkCover={unlinkCover}
         onAddCategory={addCategory}
         customCategories={customCategories}
         accounts={accounts}

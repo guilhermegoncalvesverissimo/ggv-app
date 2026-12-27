@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { History, Layers, Plus, Split } from "lucide-react";
+import { History, Layers, Plus, Split, X } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { type Category, categoriesFor } from "@/lib/wallet/categories";
 import { formatCents, parseAmountToCents, todayIso } from "@/lib/wallet/format";
@@ -42,6 +42,7 @@ export function AddTransactionSheet({
   transactions,
   onUnmerge,
   onUnlinkSplit,
+  onUnlinkCover,
 }: {
   open: boolean;
   onClose: () => void;
@@ -70,6 +71,8 @@ export function AddTransactionSheet({
   onUnmerge?: (id: string) => void;
   /** Forgets that these transactions are parts of one split (amounts stay). */
   onUnlinkSplit?: (rootId: string) => void;
+  /** Undoes one reimbursement link: income `incomeId` no longer pays expense `expenseId`. */
+  onUnlinkCover?: (incomeId: string, expenseId: string) => void;
 }) {
   const [type, setType] = useState<TxType>("expense");
   const [amount, setAmount] = useState("");
@@ -228,7 +231,7 @@ export function AddTransactionSheet({
         const all = transactions ?? [];
         const when = (ms: number | string) =>
           new Date(ms).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" });
-        const lines: { key: string; text: string; amount?: string }[] = [];
+        const lines: { key: string; text: string; amount?: string; undo?: () => void }[] = [];
         lines.push({
           key: "origin",
           text: editing.fromBank ? `Veio do banco a ${when(editing.createdAt)}` : `Registada a ${when(editing.createdAt)}`,
@@ -244,6 +247,7 @@ export function AddTransactionSheet({
                   key: `in-${t.id}-${c.person ?? ""}`,
                   text: `Reembolsada${c.person ? ` por ${c.person}` : ""} · ${t.note || "entrada"} · ${t.date.split("-").reverse().slice(0, 2).join("/")}`,
                   amount: formatCents(c.amountCents),
+                  undo: onUnlinkCover ? () => onUnlinkCover(t.id, editing.id) : undefined,
                 });
         // Income: the expenses it paid back.
         if (editing.type === "income")
@@ -253,6 +257,7 @@ export function AddTransactionSheet({
               key: `out-${c.txId}`,
               text: `Pagou ${e ? e.note || categoryById(e.category)?.label : "uma despesa apagada"}${c.person ? ` (parte de ${c.person})` : ""}`,
               amount: formatCents(c.amountCents),
+              undo: onUnlinkCover ? () => onUnlinkCover(editing.id, c.txId) : undefined,
             });
           }
         if (editing.debtors?.length)
@@ -270,6 +275,16 @@ export function AddTransactionSheet({
                 <li key={l.key} className="flex items-baseline gap-2 px-2 text-sm">
                   <span className="min-w-0 flex-1 text-ink">{l.text}</span>
                   {l.amount && <span className="shrink-0 tabular-nums text-ink">{l.amount}</span>}
+                  {l.undo && (
+                    <button
+                      type="button"
+                      aria-label="Desfazer este reembolso"
+                      onClick={l.undo}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center self-center rounded-full bg-card-bg text-muted shadow-sm"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
